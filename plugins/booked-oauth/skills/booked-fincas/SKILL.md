@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE pendiente, trabajadores, descansos, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Marca descansos y concede compensatorios. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE pendiente, trabajadores, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Marca descansos, concede compensatorios y registra horas extras. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -20,14 +20,14 @@ bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
 enviar un borrador por correo, cambiar su estado, editarlo o convertir una
 aceptada en reserva, convertir en cotización o en reserva, o descartar, una
 solicitud del sitio, y
-marcar el descanso semanal de un trabajador y concederle el día
-compensatorio. `cotizar` y
+marcar el descanso semanal de un trabajador, concederle el día
+compensatorio y registrarle horas extras. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
 ni cancela nada: el check-in y la salida los hace Booked a su hora, y revocar o
 corregir una retención o devolución ya registrada, devolver lo cobrado de un
 conjunto cancelado, anular un pago de conjunto, fusionar contactos
-duplicados o revocar un compensatorio concedido se hace en
-Booked.
+duplicados, revocar un compensatorio concedido o corregir o borrar una hora
+extra registrada se hace en Booked.
 
 Cada herramienta lleva sus reglas en su propia descripción: léela antes de
 llamarla. Aquí está solo lo que ninguna descripción puede decir, porque no
@@ -260,7 +260,8 @@ los conjuntos.
 - «¿Qué gastos fijos tiene la Cabaña?» → `gastos_recurrentes` (plantillas, no
   gastos causados). «¿Quién trabaja ahí y cuánto gana?» → `trabajadores`.
   «¿Descansó Rosa cada semana de septiembre?» → `descansos_de_contrato`
-  (sección «Descansos de un trabajador»).
+  (sección «Descansos de un trabajador»). «¿Cuántas horas extras lleva Rosa
+  este mes?» → `horas_extras` (sección «Horas extras de un trabajador»).
 - «¿Hay ferias o festivales en octubre?» → `eventos_locales`, los mismos para
   todas las propiedades.
 - «¿Qué falta reportar a la TRA o al SIRE?» → `cumplimiento_tra_sire`.
@@ -381,8 +382,8 @@ Las de huéspedes requieren «Nombre del huésped» (`guests:read`) y «Reservas
 canales» (`properties:read`) y «Reservas»; `embudo_de_ventas`, «Cotizaciones»
 (`quotations:read`); las de dinero —`proyeccion` y
 `liquidacion_del_propietario` incluidas— y `gastos_recurrentes`, «Importes y
-pagos», y la nómina por trabajador, `trabajadores` y `descansos_de_contrato`,
-además «Nómina por trabajador» (`payroll:read`); `eventos_locales`,
+pagos», y la nómina por trabajador, `trabajadores`, `descansos_de_contrato` y
+`horas_extras`, además «Nómina por trabajador» (`payroll:read`); `eventos_locales`,
 «Calendario» (`calendar:read`); `cumplimiento_tra_sire`, «Cumplimiento
 TRA/SIRE» (`compliance:read`).
 Actualizar el plugin no amplía los permisos de una credencial existente.
@@ -1484,6 +1485,40 @@ Consultar requiere «Importes y pagos» (`finance:read`) y «Nómina por
 trabajador» (`payroll:read`); marcar y conceder añaden «Registrar descansos»
 (`payroll:rest_days`). Los nombres de los trabajadores y sus descansos son
 datos sensibles: dalos solo si el anfitrión los pidió.
+
+## Horas extras de un trabajador
+
+Una hora extra es tiempo trabajado por encima de la jornada. Los recargos
+ordinarios —nocturno y dominical o festivo dentro de la jornada— no son horas
+extras: no los sumes como tales ni los registres con esta herramienta.
+
+- **Consultar** (`horas_extras`): con `trabajador_id` o `contrato_id` (uno de
+  los dos, de `trabajadores`) y `desde`–`hasta` inclusivos, cada registro con
+  su fecha, `tipo_etiqueta` y `duracion`, aunque la nómina de ese mes no se
+  haya liquidado. `totales_por_tipo` y `duracion_total` suman solo las extras;
+  `recargos_ordinarios` va aparte y `minutos: null` en uno de ellos significa
+  «según el horario», no cero. Incluye contratos ya terminados.
+- **Registrar** (`registrar_hora_extra`): con el `contrato_id`, la `fecha`, el
+  `tipo` y los `minutos` totales (1 h 30 min son 90). `tipo` es
+  `daytime_overtime` (extra diurna), `nighttime_overtime` (extra nocturna),
+  `sunday_daytime_overtime` o `sunday_nighttime_overtime` (extra diurna o
+  nocturna en descanso obligatorio o festivo); si el anfitrión no dijo cuál
+  es, pregúntaselo, no lo deduzcas. Cada llamada **añade** un registro: no
+  reemplaza ni corrige uno anterior. Va en dos llamadas: primero sin firma
+  —devuelve el resumen con trabajador, propiedad, fecha, tipo, duración y
+  `consecuencias`, sin escribir nada—; léeselo al anfitrión, espera su sí y
+  repite con los mismos datos, la `firma` y `confirmado: true`. La firma caduca
+  en treinta minutos y sirve una sola vez; si el contrato o los datos
+  cambiaron, rehúsa: prepara de nuevo. Ante una respuesta perdida, consulta
+  `horas_extras` antes de reintentar, porque repetir duplicaría el registro.
+- Un periodo de nómina ya liquidado o pagado no se toca. Lo que supere el
+  tope legal de horas extras (2 horas diarias y 12 semanales) se rehúsa por
+  aquí: el anfitrión lo registra en el panel, donde reconoce el exceso.
+
+Consultar requiere «Importes y pagos» (`finance:read`) y «Nómina por
+trabajador» (`payroll:read`); registrar añade «Registrar horas extras»
+(`payroll:overtime`). Las horas de cada trabajador son datos sensibles: dalas
+solo si el anfitrión las pidió.
 
 ## Tono
 
