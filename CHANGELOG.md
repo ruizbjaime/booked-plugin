@@ -3,6 +3,22 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.32.0 — 2026-11-28
+
+- La skill documenta `horas_extras`, que consulta las horas extras de un
+  trabajador o contrato entre dos fechas con totales por tipo, separadas de
+  los recargos ordinarios, y `registrar_hora_extra`, que añade una hora extra
+  a un contrato tras preparar y confirmar. Explica que cada registro se suma
+  sin reemplazar otro, que una respuesta perdida se comprueba consultando antes
+  de reintentar y que lo que supere el tope legal se registra en el panel.
+  Registrar exige el permiso nuevo «Registrar horas extras»
+  (`payroll:overtime`); un consentimiento existente no lo gana solo, así que
+  hay que reconectar y marcarlo. Requiere el
+  [PR #1007](https://github.com/ruizbjaime/booked/pull/1007) de Booked.
+- El README corrige el número de herramientas que debe devolver `tools/list`
+  (ciento veintisiete) y explica que «Nómina por trabajador» solo se ofrece a
+  quien puede ver contratos, registros de horas y finanzas de la propiedad.
+
 ## 0.31.0 — 2026-11-22
 
 - La skill documenta cómo consultar tarifas especiales y restricciones de
