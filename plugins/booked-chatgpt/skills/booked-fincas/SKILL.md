@@ -1145,6 +1145,29 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   grupo puede mantenerse o bajar, nunca superarlo. Editar una reserva no
   concede cupo; se acuerda al cotizar.
 
+  **Corregir la comisión de plataforma e IVA de una reserva individual.**
+  Usa las mismas dos herramientas, también en reservas de Booking, Airbnb,
+  importadas o históricas (incluidas completadas). No es recalcular la
+  estancia ni cambiar las tarifas del canal. Envía únicamente `reserva_id`,
+  `comision_plataforma_porcentaje` (base) e `iva_comision_porcentaje` (IVA
+  sobre esa comisión), ambos porcentajes explícitos, aunque uno sea cero.
+  Por ejemplo, 18 y 19 representan 21,42 % efectivo: nunca envíes 21,42 como
+  base. Si falta alguno, pregunta al anfitrión. Lee el antes y después con
+  comisión base, IVA, comisión total, payout, reparto anfitrión/propietario,
+  condiciones e importe de administración, saldo exigible y avisos. El libro
+  contable y el estado de cobro del portal solo vienen con los permisos
+  financieros específicos: no deduzcas datos de un campo ausente. Espera el
+  sí explícito al resumen y solo entonces usa `editar_reserva` con la firma y
+  `confirmado: true`. No cambia el total del huésped, sus pagos ni la comisión
+  global del canal. Exige «Importes y pagos» (`finance:read`) y permisos de
+  edición de reservas; no aplica a conjuntos, ventas por agente comisionista
+  ni reservas de anfitrión externo (se corrigen en Booked). Si la firma o la
+  proyección cambió, prepara y confirma de nuevo. Si los subtotales de las
+  líneas o las condiciones económicas no coinciden con lo guardado, revisa
+  esa discrepancia en Booked, sin ajustar el precio por esta vía. Ante una
+  respuesta perdida, verifica los porcentajes guardados en
+  `ver_reserva` → `detalle.comision_plataforma` antes de reintentar.
+
   **Mantener o recalcular el precio.** Al corregir la ocupación o las
   mascotas sin mover las fechas, Booked mira si los precios de esa reserva
   cambiaron desde que se reservó (tarifas, cargos, descuentos o la comisión
@@ -1175,7 +1198,8 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
     no lo ofrezcas. Los precios siguen cambiados, así que la próxima
     corrección de esa reserva volverá a preguntar.
   - **Precio cerrado:** una reserva completada, cancelada o no-show ya no
-    cambia de precio. Corregir su ocupación no pregunta ni toca el dinero, y
+    cambia de precio por una edición de estancia. La corrección explícita de
+    comisión, descrita arriba, es independiente. Corregir su ocupación no pregunta ni toca el dinero, y
     un solo aviso lo dice. Sus fechas no se mueven: la preparación lo rechaza
     en `errores` (campo `llegada` o `salida`), sin firma, con el motivo;
     léeselo. Una cancelada se reactiva primero, y al reactivarla se

@@ -153,6 +153,7 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    ([PR #1012](https://github.com/ruizbjaime/booked/pull/1012)), y las once de períodos y prestaciones, de `periodos_de_nomina` a
    `gestionar_cesantias` ([PR #1014](https://github.com/ruizbjaime/booked/pull/1014));
    verifica también las tres escrituras de gastos del [PR #1015](https://github.com/ruizbjaime/booked/pull/1015).
+   La corrección de comisión e IVA individual requiere el [PR #1016](https://github.com/ruizbjaime/booked/pull/1016): comprueba que `preparar_edicion_de_reserva` anuncia ambos porcentajes y que `ver_reserva` permite consultar el desglose guardado.
    `tools/list` debe devolver las 149 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
@@ -417,6 +418,20 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   cancelada o no-show tiene el precio cerrado: su ocupación se corrige sin
   tocar el dinero y sus fechas no se mueven. Requiere el
   [PR #884](https://github.com/ruizbjaime/booked/pull/884) de Booked.
+
+  **Corrección de comisión de plataforma:** para una reserva individual,
+  incluso importada o completada, prepara con `reserva_id`,
+  `comision_plataforma_porcentaje` (base) e `iva_comision_porcentaje` (IVA
+  sobre la comisión), sin otros cambios. Por ejemplo, base 18 e IVA 19 dan
+  21,42 % efectivo. Requiere `finance:read` y `bookings:update` para
+  confirmar. El resumen compara comisión, payout, reparto, administración
+  y saldo exigible; el libro contable y el estado del portal requieren sus
+  permisos específicos. Confirma solo con la firma y el sí explícito. No
+  altera el total del huésped, los pagos ni las tarifas globales; rechaza
+  discrepancias de condiciones económicas o subtotales. No aplica a
+  conjuntos, ventas por agente comisionista ni reservas de anfitrión externo.
+  Si se pierde la respuesta, consulta `detalle.comision_plataforma` en
+  `ver_reserva`. No añade herramientas a `tools/list`.
 - **Cambiar el estado** (`preparar_cambio_de_estado_de_reserva` →
   `cambiar_estado_de_reserva`): confirmar, volver a pendiente, no-show,
   reconfirmar, reactivar o reabrir, en cualquier canal. Cancelar sigue siendo
@@ -631,7 +646,7 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `eliminar_reserva` | Eliminar reservas | Archiva una reserva ya cancelada y sin retención. |
 | `registrar_retencion_o_devolucion` | Retener o devolver pagos de cancelaciones (`bookings:settle_cancellation`) | Registra, tras preparar y confirmar, si el anfitrión retiene o devuelve lo cobrado de una reserva cancelada o no presentada, o el neto que liquidó el canal; en un conjunto cancelado, retiene todo lo retenible de sus cabañas; no transfiere dinero. |
 | `convertir_bloqueo_en_reserva` | Convertir bloqueos en reservas | Convierte en reserva un bloqueo importado de Airbnb, Booking.com o VRBO. |
-| `editar_reserva` | Editar reservas (`bookings:update`) | Cambia fechas, ocupación, mascotas, método de pago o responsable de una reserva no importada de Directo o del sitio público, o las notas de una de cualquier canal, tras preparar y confirmar; re-precia con la configuración de hoy o, si los precios cambiaron y no se mueven las fechas, según elija el anfitrión entre recalcular y mantener. |
+| `editar_reserva` | Editar reservas (`bookings:update`) | Cambia fechas, ocupación, mascotas, método de pago o responsable de una reserva no importada de Directo o del sitio público, o las notas de una de cualquier canal, tras preparar y confirmar; re-precia con la configuración de hoy o, si los precios cambiaron y no se mueven las fechas, según elija el anfitrión entre recalcular y mantener. Corrige también la comisión e IVA de una reserva individual (requiere `finance:read`), incluso histórica o importada, sin cambiar el precio del huésped. |
 | `marcar_cambio_revisado` | Editar reservas (`bookings:update`) | Cierra un aviso de `cambios_por_revisar` tras confirmación explícita; no aplica ni deshace el cambio. |
 | `cambiar_estado_de_reserva` | Cambiar el estado de reservas (`bookings:transition`) | Confirma, devuelve a pendiente, marca no-show, reconfirma, reactiva o reabre una reserva de cualquier canal tras preparar y confirmar; no cancela ni hace check-in o salida. |
 | `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked tras preparar y confirmar; no mueve dinero. |
@@ -738,7 +753,7 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `cancelar_reserva`, `eliminar_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `registrar_retencion_o_devolucion` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`); en un conjunto, además «Reservas de conjunto» (`groups:manage`). |
 | `convertir_bloqueo_en_reserva` | «Bloqueos» (`blocks:read`) y «Cotizar estancias» (`pricing:read`). |
-| `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
+| `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`); para corregir comisión con `editar_reserva`, también «Importes y pagos» (`finance:read`). |
 | `registrar_pago_de_reserva`, `anular_pago`, `cambiar_plazos_de_pago` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
 | `agregar_acompanantes_a_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `crear_reserva_de_conjunto`, `editar_conjunto`, `cambiar_estado_de_conjunto` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y «Cotizar estancias» (`pricing:read`). |
