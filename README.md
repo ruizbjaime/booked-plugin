@@ -153,6 +153,7 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    ([PR #1012](https://github.com/ruizbjaime/booked/pull/1012)), y las once de períodos y prestaciones, de `periodos_de_nomina` a
    `gestionar_cesantias` ([PR #1014](https://github.com/ruizbjaime/booked/pull/1014));
    verifica también las tres escrituras de gastos del [PR #1015](https://github.com/ruizbjaime/booked/pull/1015).
+   La corrección de comisión e IVA individual requiere el [PR #1016](https://github.com/ruizbjaime/booked/pull/1016): comprueba que `preparar_edicion_de_reserva` anuncia ambos porcentajes y que `ver_reserva` permite consultar el desglose guardado.
    `tools/list` debe devolver las 149 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 

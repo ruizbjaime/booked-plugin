@@ -3,7 +3,7 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
-## Sin publicar
+## 0.35.0 — 2026-11-29
 
 - Documenta la corrección de comisión de plataforma e IVA de una reserva
   individual, incluso histórica o importada, mediante
@@ -11,6 +11,7 @@ entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
   `finance:read` y `bookings:update`, ambos porcentajes explícitos y la
   confirmación del resumen económico y contable. Conserva el total del
   huésped, los pagos y las tasas del canal; se mantienen las 149 herramientas.
+  Requiere el [PR #1016 de Booked](https://github.com/ruizbjaime/booked/pull/1016) desplegado.
 
 ## 0.34.0 — 2026-11-29
 
