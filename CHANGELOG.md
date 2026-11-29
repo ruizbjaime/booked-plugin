@@ -3,6 +3,38 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.33.0 — 2026-11-28
+
+- La skill documenta la nómina completa por MCP. Las operaciones de un
+  contrato: `registrar_recargo` (recargos nocturnos, dominicales o festivos
+  dentro de la jornada; sin minutos valen el horario de ese día y nunca son
+  horas extras), `corregir_registro_de_trabajo`, `novedades_de_contrato`,
+  `registrar_novedad` y `eliminar_novedad`, `aplazar_compensatorio`,
+  `revocar_compensatorio` y `eliminar_dia_de_descanso`. Los períodos y
+  prestaciones: `periodos_de_nomina`, `crear_periodo_de_nomina`,
+  `gestionar_periodo_de_nomina`, `registrar_pago_de_nomina`,
+  `prestaciones_de_contrato`, `causar_vacaciones`, `gestionar_vacaciones`,
+  `calcular_prima`, `gestionar_prima`, `calcular_cesantias` y
+  `gestionar_cesantias`. Explica qué estados congelan un mes, cómo corregir
+  uno ya calculado, que el pago registrado de una nómina no se deshace, que
+  Booked nunca ordena transferencias y que un aviso con su propio `acepta_…`
+  se acepta aparte del resumen.
+- `registrar_hora_extra` admite superar el tope legal con
+  `acepta_tope_excedido: true`, solo después de leerle el aviso al anfitrión y
+  recibir su sí a ese aviso; antes había que registrarlo en el panel.
+  `horas_extras` trae ahora el estado del período de cada fecha y lo que vale
+  un recargo según el horario.
+- Dos permisos nuevos: «Operaciones de nómina» (`payroll:operations`) y
+  «Períodos y prestaciones de nómina» (`payroll:periods`). Ambos exigen
+  «Importes y pagos» y «Nómina por trabajador», y «Nómina por trabajador»
+  pide ahora también ver las novedades del contrato en el panel. Un
+  consentimiento existente no gana los permisos nuevos: hay que reconectar y
+  marcarlos. Requiere los PR
+  [#1012](https://github.com/ruizbjaime/booked/pull/1012) y
+  [#1014](https://github.com/ruizbjaime/booked/pull/1014) de Booked.
+- El README y los manifiestos corrigen el número de herramientas: ciento
+  cuarenta y seis, ochenta y seis de lectura y sesenta de escritura.
+
 ## 0.32.0 — 2026-11-28
 
 - La skill documenta `horas_extras`, que consulta las horas extras de un

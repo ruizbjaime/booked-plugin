@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —120 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —146 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -148,8 +148,11 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    `convertir_cotizacion_a_conjunto`
    ([PR #897](https://github.com/ruizbjaime/booked/pull/897)), y
    `horas_extras` y `registrar_hora_extra`
-   ([PR #1007](https://github.com/ruizbjaime/booked/pull/1007));
-   `tools/list` debe devolver las ciento veintisiete en una sola página. Actualizar solo el plugin no
+   ([PR #1007](https://github.com/ruizbjaime/booked/pull/1007)), las ocho de
+   operaciones de nómina, de `registrar_recargo` a `eliminar_dia_de_descanso`
+   ([PR #1012](https://github.com/ruizbjaime/booked/pull/1012)), y las once de períodos y prestaciones, de `periodos_de_nomina` a
+   `gestionar_cesantias` ([PR #1014](https://github.com/ruizbjaime/booked/pull/1014));
+   `tools/list` debe devolver las ciento cuarenta y seis en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -547,7 +550,10 @@ y resultados sin paginar reservas ni sumar a mano:
 | `gastos_recurrentes` | Las plantillas de gasto fijo de cada propiedad y quién asumiría cada parte | «Importes y pagos» |
 | `trabajadores` | Quién trabaja en cada propiedad, su contrato, salario vigente, vacaciones pendientes y descanso semanal; sin documento, EPS, dirección ni teléfono | «Importes y pagos» y «Nómina por trabajador» (`payroll:read`) |
 | `descansos_de_contrato` | Por semana del mes, el descanso de un contrato, si lo trabajó y su compensatorio | Igual |
-| `horas_extras` | Las horas extras de un trabajador o contrato entre dos fechas, aunque la nómina no se haya liquidado, con totales por tipo; los recargos ordinarios van aparte | Igual |
+| `horas_extras` | Las horas extras de un trabajador o contrato entre dos fechas, aunque la nómina no se haya calculado, con totales por tipo; los recargos ordinarios van aparte, con lo que vale según el horario un recargo sin minutos | Igual |
+| `novedades_de_contrato` | Las licencias, permisos, incapacidades, suspensiones y vacaciones disfrutadas de un contrato que tocan un rango de fechas, y si su período ya está congelado | Igual |
+| `periodos_de_nomina` | Los períodos de nómina de un contrato por año o de una propiedad por mes, o el detalle de uno: devengos, deducciones, aportes, reparto por pagador, PILA y qué acciones admite | Igual |
+| `prestaciones_de_contrato` | Las vacaciones, primas y cesantías registradas de un contrato, con sus intereses y el saldo de días de vacaciones pendientes | Igual |
 | `eventos_locales` | Ferias, festivales y fiestas del destino, con la estancia que el sitio propone | «Calendario» (`calendar:read`) |
 | `cumplimiento_tra_sire` | Qué falta reportar a la TRA o al SIRE, en estados y conteos, nunca identidades | «Cumplimiento TRA/SIRE» (`compliance:read`) |
 
@@ -559,8 +565,8 @@ por trabajador, con su nombre, solo con «Nómina por trabajador»
 (`payroll:read`), que exige «Importes y pagos» y se concede aparte. Desde
 Booked con el [PR #1007](https://github.com/ruizbjaime/booked/pull/1007), ese
 permiso solo se ofrece a quien puede ver en el panel los contratos, sus
-registros de horas y las finanzas de la propiedad; el rol de anfitrión por
-defecto ya los tiene todos. Los datos
+registros de horas y las finanzas de la propiedad, y desde el [PR #1012](https://github.com/ruizbjaime/booked/pull/1012), también
+sus novedades; el rol de anfitrión por defecto ya los tiene todos. Los datos
 de TRA/SIRE llegan solo como estados y conteos. `gastos` y `gastos_de_nomina` dicen quién asume cada
 costo. Cada gasto de `gastos` trae `tipo` (`general` o
 `mano_de_obra_ocasional`) y, en el segundo, `persona`: un
@@ -576,7 +582,7 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Setenta y cuatro herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Ochenta y seis herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el
@@ -641,7 +647,19 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `descartar_solicitud` | Gestionar solicitudes (`inquiries:manage`) | Descarta una solicitud pendiente tras preparar sin firma y recibir confirmación explícita; es definitivo y borra después los datos de quien la envió. |
 | `marcar_dia_de_descanso` | Registrar descansos (`payroll:rest_days`) | Marca el descanso obligatorio de una semana en un contrato de descanso variable tras preparar y confirmar; si lo trabajó, deja un compensatorio pendiente. |
 | `conceder_compensatorio` | Registrar descansos (`payroll:rest_days`) | Concede el día libre que paga un descanso obligatorio trabajado tras preparar y confirmar; fuera del plazo legal, solo si el anfitrión acepta concederlo tarde. No avisa al trabajador. |
-| `registrar_hora_extra` | Registrar horas extras (`payroll:overtime`) | Añade horas extras (diurnas, nocturnas o en descanso obligatorio o festivo) a un contrato tras preparar y confirmar; no reemplaza registros ni toca periodos liquidados, y lo que supere el tope legal se registra en el panel. |
+| `registrar_hora_extra` | Registrar horas extras (`payroll:overtime`) | Añade horas extras (diurnas, nocturnas o en descanso obligatorio o festivo) a un contrato tras preparar y confirmar; no reemplaza registros ni toca períodos calculados o pagados, y lo que supere el tope legal se registra solo si el anfitrión acepta ese aviso aparte (`acepta_tope_excedido`). |
+| `registrar_recargo` | Operaciones de nómina (`payroll:operations`) | Añade un recargo nocturno, dominical o festivo dentro de la jornada tras preparar y confirmar; sin minutos vale el horario de ese día y nunca es hora extra, y dice si abre un compensatorio. |
+| `corregir_registro_de_trabajo` | Operaciones de nómina (`payroll:operations`); reemplazar por una hora extra, además Registrar horas extras (`payroll:overtime`) | Elimina o reemplaza, todo o nada, un registro de horas extras o recargos tras preparar y confirmar, mostrando qué pasa con el compensatorio de cada fecha. |
+| `registrar_novedad`, `eliminar_novedad` | Operaciones de nómina (`payroll:operations`) | Registran o eliminan una licencia, permiso, suspensión, incapacidad común o vacaciones disfrutadas tras preparar y confirmar; no mueven el saldo de vacaciones. |
+| `aplazar_compensatorio` | Operaciones de nómina (`payroll:operations`) | Aplaza el compensatorio de un descanso trabajado por un trabajo que no admite suspensión, o levanta ese aplazamiento recalculando el plazo, tras preparar y confirmar. |
+| `revocar_compensatorio` | Operaciones de nómina (`payroll:operations`) | Revoca un día libre concedido por error y devuelve el compensatorio a pendiente con su plazo original, tras preparar y confirmar. |
+| `eliminar_dia_de_descanso` | Operaciones de nómina (`payroll:operations`) | Elimina el descanso registrado de una semana tras preparar y confirmar; si se trabajó, solo con la aceptación aparte de perder su compensatorio. |
+| `crear_periodo_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Crea en borrador el período de un mes de un contrato, o recupera uno eliminado, tras preparar y confirmar. |
+| `gestionar_periodo_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Calcula, recalcula, anula, reabre o elimina un período tras preparar y confirmar, con los asientos del libro que crea o retira; nunca toca uno pagado. |
+| `registrar_pago_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Registra el pago ya hecho de una nómina o de su PILA, o corrige su fecha, tras preparar y confirmar; el pago de la nómina no se deshace y Booked nunca ordena transferencias. |
+| `causar_vacaciones`, `gestionar_vacaciones` | Períodos y prestaciones de nómina (`payroll:periods`) | Registran la causación de vacaciones y luego los días disfrutados o compensados, o revierten un registro, tras preparar y confirmar; una operación repetida se reconoce como ya registrada. |
+| `calcular_prima`, `gestionar_prima` | Períodos y prestaciones de nómina (`payroll:periods`) | Causan la prima de un semestre y luego la recalculan o registran o revierten su pago ya hecho, tras preparar y confirmar. |
+| `calcular_cesantias`, `gestionar_cesantias` | Períodos y prestaciones de nómina (`payroll:periods`) | Causan las cesantías de un año con sus intereses y luego registran o revierten su consignación o pago ya hechos, tras preparar y confirmar. |
 | `crear_contacto` | Crear contactos (`contacts:create`) | Crea un contacto con nombre y teléfono internacional proporcionados por el anfitrión; no crea una reserva. |
 | `eliminar_contacto` | Eliminar contactos (`contacts:delete`) y Consultar contactos (`contacts:read`) | Prepara y, tras confirmación explícita, elimina un contacto que puede borrarse. |
 
@@ -689,8 +707,8 @@ acciones separadas, cada una con su propia preparación y confirmación.
 Ninguna escritura mueve dinero: crear no registra pagos, cancelar o archivar
 no reembolsa, y registrar o anular un pago, o una retención o devolución, solo
 anota lo que hizo el anfitrión. `editar_bloqueo`, `eliminar_bloqueo`,
-`descartar_solicitud`, `marcar_dia_de_descanso`, `conceder_compensatorio` y
-`registrar_hora_extra` se preparan con la misma
+`descartar_solicitud` y todas las escrituras de nómina, de
+`marcar_dia_de_descanso` a `gestionar_cesantias`, se preparan con la misma
 herramienta: la primera llamada, sin firma, devuelve el resumen y la firma, y
 la segunda la usa con `confirmado: true`. `marcar_cambio_revisado` no lleva
 firma, pero sí la confirmación explícita con `confirmado: true`.
@@ -724,7 +742,7 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `convertir_solicitud_en_cotizacion`, `descartar_solicitud` | «Solicitudes del sitio» (`inquiries:read`) y «Cotizaciones» (`quotations:read`). |
 | `crear_contacto` | Ninguna. |
 | `eliminar_contacto` | «Consultar contactos» (`contacts:read`). |
-| `marcar_dia_de_descanso`, `conceder_compensatorio`, `registrar_hora_extra` | «Importes y pagos» (`finance:read`) y «Nómina por trabajador» (`payroll:read`). |
+| Todas las de nómina, de `marcar_dia_de_descanso` a `gestionar_cesantias` | «Importes y pagos» (`finance:read`) y «Nómina por trabajador» (`payroll:read`). |
 
 Si Booked responde que la escritura por integraciones está apagada en la
 instalación, el administrador debe revisar esa habilitación. Emitir otro token
