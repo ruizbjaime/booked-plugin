@@ -3,6 +3,12 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.34.0 — 2026-11-29
+
+- Gestión de gastos manuales y desde plantilla, pagos parciales o totales ya efectuados y plantillas recurrentes desde Claude y ChatGPT. La guía explica cómo preparar, confirmar y recuperar una operación tras perder la respuesta.
+- El catálogo del servidor incluye 149 herramientas. Las tres escrituras nuevas requieren el [PR #1015 de Booked](https://github.com/ruizbjaime/booked/pull/1015) desplegado, más `properties:read`, `finance:read` y el permiso específico de gastos, pagos o plantillas.
+- Para habilitarlas en OAuth, reconecta y selecciona los permisos y propiedades correspondientes. Con token manual, emite una credencial con ese alcance y actualiza la conexión.
+
 ## 0.33.0 — 2026-11-28
 
 - La skill documenta la nómina completa por MCP. Las operaciones de un
