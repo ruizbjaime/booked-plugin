@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —146 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —149 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -541,13 +541,13 @@ y resultados sin paginar reservas ni sumar a mano:
 | `ingresos_comprometidos` | Lo ya vendido por mes y el ritmo frente al año pasado | Igual |
 | `comparativo_interanual` | Ingresos, ocupación y ADR por año | Igual |
 | `proyeccion` | Semana a semana desde hoy: noches vendidas, ocupación, ritmo frente al año pasado y noches libres de alta demanda | Igual |
-| `gastos` | Los gastos causados, uno por uno, y quién asume cada parte: anfitrión, propietario o tercero; de un gasto de mano de obra ocasional, a quién se pagó | Igual; el nombre de un trabajador de nómina, además «Nómina por trabajador» (`payroll:read`) |
+| `gastos` | Informe de gastos causados y su distribución, consulta paginada de borradores o anulados, detalle por ID con vencimiento, pagos y participantes elegibles | Igual; el nombre de un trabajador de nómina, además «Nómina por trabajador» (`payroll:read`) |
 | `gastos_de_nomina` | El costo de nómina por concepto, quién lo asume, propiedad y mes | Igual; por trabajador, además «Nómina por trabajador» (`payroll:read`) |
 | `informe_financiero` | El informe del anfitrión o la liquidación de un propietario, con el detalle de cada línea y, si se pide, en Markdown | Igual; la nómina por trabajador, además `payroll:read` |
 | `libro_contable` | Los asientos activos por comienzo de reconocimiento, con cursor si hay más páginas | «Importes y pagos» |
 | `presupuesto_mensual` | Presupuesto frente al devengo real por categoría, con alcance sobre todo el informe | «Importes y pagos» |
 | `liquidacion_del_propietario` | El extracto mensual del propietario que el panel descarga en PDF: cada estancia entera en el mes en que empieza | «Importes y pagos» |
-| `gastos_recurrentes` | Las plantillas de gasto fijo de cada propiedad y quién asumiría cada parte | «Importes y pagos» |
+| `gastos_recurrentes` | Plantillas constantes y variables por propiedad o por ID, con estado, reparto, periodicidad y vencimiento | «Importes y pagos» |
 | `trabajadores` | Quién trabaja en cada propiedad, su contrato, salario vigente, vacaciones pendientes y descanso semanal; sin documento, EPS, dirección ni teléfono | «Importes y pagos» y «Nómina por trabajador» (`payroll:read`) |
 | `descansos_de_contrato` | Por semana del mes, el descanso de un contrato, si lo trabajó y su compensatorio | Igual |
 | `horas_extras` | Las horas extras de un trabajador o contrato entre dos fechas, aunque la nómina no se haya calculado, con totales por tipo; los recargos ordinarios van aparte, con lo que vale según el horario un recargo sin minutos | Igual |
@@ -654,6 +654,9 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `aplazar_compensatorio` | Operaciones de nómina (`payroll:operations`) | Aplaza el compensatorio de un descanso trabajado por un trabajo que no admite suspensión, o levanta ese aplazamiento recalculando el plazo, tras preparar y confirmar. |
 | `revocar_compensatorio` | Operaciones de nómina (`payroll:operations`) | Revoca un día libre concedido por error y devuelve el compensatorio a pendiente con su plazo original, tras preparar y confirmar. |
 | `eliminar_dia_de_descanso` | Operaciones de nómina (`payroll:operations`) | Elimina el descanso registrado de una semana tras preparar y confirmar; si se trabajó, solo con la aceptación aparte de perder su compensatorio. |
+| `gestionar_gasto` | `finance:expenses` | Prepara y confirma el alta manual o desde plantilla, la edición, la causación, la eliminación de un borrador o la anulación con motivo. |
+| `gestionar_pago_de_gasto` | `finance:expense_payments` | Registra un pago parcial o total ya efectuado o anula un pago individual con motivo. |
+| `gestionar_plantilla_de_gasto` | `finance:expense_templates` | Crea, edita, activa, desactiva o elimina plantillas con sus repartos y periodicidad. |
 | `crear_periodo_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Crea en borrador el período de un mes de un contrato, o recupera uno eliminado, tras preparar y confirmar. |
 | `gestionar_periodo_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Calcula, recalcula, anula, reabre o elimina un período tras preparar y confirmar, con los asientos del libro que crea o retira; nunca toca uno pagado. |
 | `registrar_pago_de_nomina` | Períodos y prestaciones de nómina (`payroll:periods`) | Registra el pago ya hecho de una nómina o de su PILA, o corrige su fecha, tras preparar y confirmar; el pago de la nómina no se deshace y Booked nunca ordena transferencias. |
@@ -742,7 +745,10 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `convertir_solicitud_en_cotizacion`, `descartar_solicitud` | «Solicitudes del sitio» (`inquiries:read`) y «Cotizaciones» (`quotations:read`). |
 | `crear_contacto` | Ninguna. |
 | `eliminar_contacto` | «Consultar contactos» (`contacts:read`). |
+| Las tres escrituras de gastos | «Propiedades» (`properties:read`) e «Importes y pagos» (`finance:read`). |
 | Todas las de nómina, de `marcar_dia_de_descanso` a `gestionar_cesantias` | «Importes y pagos» (`finance:read`) y «Nómina por trabajador» (`payroll:read`). |
+
+Tras desplegar la versión del servidor que incluye gastos, abre una conexión OAuth nueva o desconecta y vuelve a conectar la existente. Selecciona las propiedades autorizadas, las dos lecturas de la tabla y cada permiso de gastos que necesites. Booked ofrece cada permiso de escritura a los anfitriones que tienen los permisos del panel para todas las acciones de esa familia. Para el plugin con token manual, emite un token con esa selección y actualiza la credencial del conector. Comprueba los permisos preparando una operación y revisando el resumen antes de confirmar cualquier cambio.
 
 Si Booked responde que la escritura por integraciones está apagada en la
 instalación, el administrador debe revisar esa habilitación. Emitir otro token
