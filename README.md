@@ -152,7 +152,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    operaciones de nómina, de `registrar_recargo` a `eliminar_dia_de_descanso`
    ([PR #1012](https://github.com/ruizbjaime/booked/pull/1012)), y las once de períodos y prestaciones, de `periodos_de_nomina` a
    `gestionar_cesantias` ([PR #1014](https://github.com/ruizbjaime/booked/pull/1014));
-   `tools/list` debe devolver las ciento cuarenta y seis en una sola página. Actualizar solo el plugin no
+   verifica también las tres escrituras de gastos del [PR #1015](https://github.com/ruizbjaime/booked/pull/1015).
+   `tools/list` debe devolver las 149 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
