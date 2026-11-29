@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE pendiente, trabajadores, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Marca descansos, concede compensatorios y registra horas extras. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE pendiente, trabajadores, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -20,14 +20,15 @@ bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
 enviar un borrador por correo, cambiar su estado, editarlo o convertir una
 aceptada en reserva, convertir en cotización o en reserva, o descartar, una
 solicitud del sitio, y
-marcar el descanso semanal de un trabajador, concederle el día
-compensatorio y registrarle horas extras. `cotizar` y
+llevar la nómina de un trabajador: sus descansos y compensatorios, horas
+extras, recargos y novedades, sus períodos de nómina y el registro de su pago,
+y sus vacaciones, prima y cesantías. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
 ni cancela nada: el check-in y la salida los hace Booked a su hora, y revocar o
 corregir una retención o devolución ya registrada, devolver lo cobrado de un
 conjunto cancelado, anular un pago de conjunto, fusionar contactos
-duplicados, revocar un compensatorio concedido o corregir o borrar una hora
-extra registrada se hace en Booked.
+duplicados o terminar un contrato se hace en Booked. El pago registrado de un
+período de nómina no se deshace en ninguna parte.
 
 Cada herramienta lleva sus reglas en su propia descripción: léela antes de
 llamarla. Aquí está solo lo que ninguna descripción puede decir, porque no
@@ -219,7 +220,11 @@ los conjuntos.
   gastos causados). «¿Quién trabaja ahí y cuánto gana?» → `trabajadores`.
   «¿Descansó Rosa cada semana de septiembre?» → `descansos_de_contrato`
   (sección «Descansos de un trabajador»). «¿Cuántas horas extras lleva Rosa
-  este mes?» → `horas_extras` (sección «Horas extras de un trabajador»).
+  este mes?», «¿y sus dominicales?» → `horas_extras` (sección «Horas extras y
+  recargos de un trabajador»). «¿Qué incapacidades tuvo?» →
+  `novedades_de_contrato`. «¿Cuánto le salió la nómina de octubre?», «¿ya se
+  pagó?» → `periodos_de_nomina`. «¿Cuántos días de vacaciones le quedan?»,
+  «¿se le pagó la prima?» → `prestaciones_de_contrato`.
 - «¿Hay ferias o festivales en octubre?» → `eventos_locales`, los mismos para
   todas las propiedades.
 - «¿Qué falta reportar a la TRA o al SIRE?» → `cumplimiento_tra_sire`.
@@ -340,8 +345,9 @@ Las de huéspedes requieren «Nombre del huésped» (`guests:read`) y «Reservas
 canales» (`properties:read`) y «Reservas»; `embudo_de_ventas`, «Cotizaciones»
 (`quotations:read`); las de dinero —`proyeccion` y
 `liquidacion_del_propietario` incluidas— y `gastos_recurrentes`, «Importes y
-pagos», y la nómina por trabajador, `trabajadores`, `descansos_de_contrato` y
-`horas_extras`, además «Nómina por trabajador» (`payroll:read`); `eventos_locales`,
+pagos», y la nómina por trabajador, `trabajadores`, `descansos_de_contrato`,
+`horas_extras`, `novedades_de_contrato`, `periodos_de_nomina` y
+`prestaciones_de_contrato`, además «Nómina por trabajador» (`payroll:read`); `eventos_locales`,
 «Calendario» (`calendar:read`); `cumplimiento_tra_sire`, «Cumplimiento
 TRA/SIRE» (`compliance:read`).
 Actualizar el plugin no amplía los permisos de una credencial existente.
@@ -375,7 +381,12 @@ Actualizar el plugin no amplía los permisos de una credencial existente.
 - **Ninguna escritura mueve dinero.** Crear no registra pagos; cancelar y
   archivar no reembolsan. Registrar un pago, anularlo o registrar una
   retención o devolución solo anota lo que el anfitrión hizo o decidió: no cobra ni
-  transfiere nada.
+  transfiere nada. Lo mismo en la nómina: registrar el pago de un período, una
+  prima o unas cesantías anota lo que el anfitrión ya pagó.
+- **Un aviso con su propio `acepta_…` se acepta aparte.** El sí al resumen no
+  cubre un tope de horas excedido, un compensatorio tardío o uno que se pierde:
+  léele ese aviso, espera su sí a él y solo entonces prepara de nuevo con el
+  `acepta_…` en `true`. Nunca lo pongas por tu cuenta.
 
 ## Guardar una cotización
 
@@ -1418,12 +1429,8 @@ trabajador tomó entre semana por haber trabajado ese descanso es su
   vigente es `variable`. La fecha es el descanso obligatorio de esa semana;
   otra fecha se rehúsa diciendo cuál es. Si lo trabajó sale de sus horas
   registradas: omite `trabajo_el_descanso`. Trabajarlo deja un compensatorio
-  pendiente. Marcar reemplaza lo que la semana ya
-  tuviera. Va en dos llamadas: primero sin firma —devuelve antes, después y
-  `firma` sin cambiar nada—; léeselo al anfitrión, espera su sí y repite con los
-  mismos datos, la `firma` y `confirmado: true`. La firma caduca en treinta
-  minutos; si el contrato o la semana cambiaron, rehúsa: prepara de nuevo.
-  Ante una respuesta perdida, prepara otra vez y lee el antes.
+  pendiente. Marcar reemplaza lo que la semana ya tuviera: para cambiar el día
+  de descanso, márcalo de nuevo; no lo elimines antes.
 - **Conceder el compensatorio** (`conceder_compensatorio`): con el
   `contrato_id`, el descanso que trabajó como `descanso_trabajado` (su
   `descanso.fecha` en `descansos_de_contrato`) y como `fecha` el día libre que
@@ -1431,52 +1438,208 @@ trabajador tomó entre semana por haber trabajado ese descanso es su
   obligatorio de su semana, un festivo ni un día con horas u otro descanso: la
   preparación lo rehúsa diciendo por qué. `plazo` es la ventana legal; un día
   antes o después de ella es `tardio`: díselo al anfitrión y, solo si acepta
-  concederlo tarde, prepara de nuevo con `acepta_tardio: true`. Va en dos
-  llamadas, como marcar: primero sin firma, léele trabajador, descanso
-  trabajado, plazo y día libre, espera su sí y repite con los mismos datos, la
-  `firma` y `confirmado: true`. Si la respuesta se pierde, prepara otra vez:
-  `ya_estaba_concedido: true` dice que quedó, con su `concedido_el`. No le avisa
-  al trabajador; un diferido sin cerrar o un mes ocasional, ya pagado en dinero,
-  no se conceden.
+  concederlo tarde, prepara de nuevo con `acepta_tardio: true`. Si la respuesta
+  se pierde, prepara otra vez: `ya_estaba_concedido: true` dice que quedó, con
+  su `concedido_el`. No le avisa al trabajador. Un mes ocasional, ya pagado en
+  dinero, no se concede, ni un compensatorio con el aplazamiento abierto.
+- **Aplazar el compensatorio** (`aplazar_compensatorio`): solo cuando el
+  anfitrión dice que un trabajo que no admite suspensión impide dar el día
+  libre (art. 184 CST). Con `accion: aplazar`, `fecha` es el día en que empezó
+  esa necesidad y `motivo`, el que dio el anfitrión con sus palabras: no lo
+  redactes tú. Cuando la necesidad termina, `accion: levantar` con la `fecha`
+  en que terminó; el plazo legal vuelve a correr desde ella y la preparación
+  trae el nuevo.
+- **Revocar un día libre concedido** (`revocar_compensatorio`): para corregir
+  uno concedido por error. El compensatorio vuelve a pendiente con el mismo
+  plazo, sin recalcularlo; si `vencido` es `true`, ese plazo ya pasó y hay que
+  decírselo al anfitrión antes de su sí. Después se concede el día correcto con
+  `conceder_compensatorio`.
+- **Eliminar el descanso de una semana** (`eliminar_dia_de_descanso`): solo si
+  el anfitrión quiere quitarlo, no para cambiarlo de día. Si ese descanso se
+  trabajó, se lleva su compensatorio y el día libre ya concedido: la
+  preparación lo dice con `pierde_compensatorio`; léele ese aviso y, solo si lo
+  acepta, prepara de nuevo con `acepta_perder_compensatorio: true`. Las horas
+  registradas ese día no se borran.
+
+Toda escritura de esta sección va en dos llamadas: primero sin firma —devuelve
+antes, después y `firma` sin cambiar nada—; léeselo al anfitrión, espera su sí
+y repite con los mismos datos, la `firma` y `confirmado: true`. La firma caduca
+en treinta minutos; si el contrato, la semana o el compensatorio cambiaron,
+rehúsa: prepara de nuevo. Ante una respuesta perdida, consulta
+`descansos_de_contrato` o prepara otra vez y lee el antes. Un descanso o un
+día libre que cae en un período de nómina calculado o pagado no se marca,
+concede, revoca ni elimina.
 
 Consultar requiere «Importes y pagos» (`finance:read`) y «Nómina por
 trabajador» (`payroll:read`); marcar y conceder añaden «Registrar descansos»
-(`payroll:rest_days`). Los nombres de los trabajadores y sus descansos son
+(`payroll:rest_days`), y aplazar, revocar y eliminar, «Operaciones de nómina»
+(`payroll:operations`). Los nombres de los trabajadores y sus descansos son
 datos sensibles: dalos solo si el anfitrión los pidió.
 
-## Horas extras de un trabajador
+## Horas extras y recargos de un trabajador
 
-Una hora extra es tiempo trabajado por encima de la jornada. Los recargos
-ordinarios —nocturno y dominical o festivo dentro de la jornada— no son horas
-extras: no los sumes como tales ni los registres con esta herramienta.
+Una **hora extra** es tiempo trabajado por encima de la jornada. Un **recargo
+ordinario** es trabajo dentro de la jornada que se paga con recargo: nocturno
+(`night_surcharge`), o diurno o nocturno en descanso obligatorio o festivo
+(`sunday_daytime`, `sunday_nighttime`). Son registros distintos: no sumes unos
+con otros, no presentes un recargo como hora extra y nunca conviertas en horas
+extras un domingo trabajado dentro del horario.
 
 - **Consultar** (`horas_extras`): con `trabajador_id` o `contrato_id` (uno de
   los dos, de `trabajadores`) y `desde`–`hasta` inclusivos, cada registro con
-  su fecha, `tipo_etiqueta` y `duracion`, aunque la nómina de ese mes no se
-  haya liquidado. `totales_por_tipo` y `duracion_total` suman solo las extras;
-  `recargos_ordinarios` va aparte y `minutos: null` en uno de ellos significa
-  «según el horario», no cero. Incluye contratos ya terminados.
-- **Registrar** (`registrar_hora_extra`): con el `contrato_id`, la `fecha`, el
-  `tipo` y los `minutos` totales (1 h 30 min son 90). `tipo` es
+  su `registro_id`, fecha, `tipo_etiqueta`, `duracion` y `periodo_estado`,
+  aunque la nómina de ese mes no se haya calculado. `totales_por_tipo` y
+  `duracion_total` suman solo las extras; los recargos van aparte, con
+  `totales_recargos_por_tipo`. Un recargo con `minutos: null` vale «según el
+  horario», no cero: `minutos_resueltos` dice cuánto vale con el horario
+  vigente, y queda en `null` (contado en `sin_horario`) si ese día no hay
+  horario. Incluye contratos ya terminados.
+- **Registrar una hora extra** (`registrar_hora_extra`): con el `contrato_id`,
+  la `fecha`, el `tipo` y los `minutos` totales (1 h 30 min son 90). `tipo` es
   `daytime_overtime` (extra diurna), `nighttime_overtime` (extra nocturna),
   `sunday_daytime_overtime` o `sunday_nighttime_overtime` (extra diurna o
   nocturna en descanso obligatorio o festivo); si el anfitrión no dijo cuál
-  es, pregúntaselo, no lo deduzcas. Cada llamada **añade** un registro: no
-  reemplaza ni corrige uno anterior. Va en dos llamadas: primero sin firma
-  —devuelve el resumen con trabajador, propiedad, fecha, tipo, duración y
-  `consecuencias`, sin escribir nada—; léeselo al anfitrión, espera su sí y
-  repite con los mismos datos, la `firma` y `confirmado: true`. La firma caduca
-  en treinta minutos y sirve una sola vez; si el contrato o los datos
-  cambiaron, rehúsa: prepara de nuevo. Ante una respuesta perdida, consulta
-  `horas_extras` antes de reintentar, porque repetir duplicaría el registro.
-- Un periodo de nómina ya liquidado o pagado no se toca. Lo que supere el
-  tope legal de horas extras (2 horas diarias y 12 semanales) se rehúsa por
-  aquí: el anfitrión lo registra en el panel, donde reconoce el exceso.
+  es, pregúntaselo, no lo deduzcas. Si supera el tope legal (2 horas diarias o
+  12 semanales), la preparación responde un error con el aviso: léeselo y,
+  solo si el anfitrión acepta ese exceso de forma explícita, prepara de nuevo
+  con `acepta_tope_excedido: true`. Ese sí es aparte del sí al resumen.
+- **Registrar un recargo** (`registrar_recargo`): con el `contrato_id`, la
+  `fecha` y el `tipo`. Si el anfitrión no dijo cuántas horas, omite `minutos`:
+  el recargo vale el horario de ese día, como dejar vacías las horas en el
+  panel, y la preparación dice cuánto. No le pongas los minutos de la jornada
+  por tu cuenta. `compensatorio` dice si abre un compensatorio pendiente —un
+  descanso obligatorio trabajado en un contrato de descanso variable lo abre—:
+  léeselo al anfitrión, no lo deduzcas.
+- **Corregir o eliminar un registro** (`corregir_registro_de_trabajo`): con el
+  `registro_id` de `horas_extras` y `accion`: `eliminar`, o `reemplazar` con el
+  registro completo que queda —`fecha`, `tipo` y `minutos`, obligatorios en una
+  hora extra y omitidos en un recargo según horario—. El reemplazo es un
+  registro nuevo, con otro id. La preparación dice qué pasa con el
+  compensatorio de cada fecha. Si el resultado supera el tope, devuelve
+  `tope_excedido` sin firma: como al registrar, solo con el sí explícito a ese
+  aviso se prepara de nuevo con `acepta_tope_excedido: true`.
+
+Registrar **añade** un registro: no corrige ni reemplaza uno anterior; para eso
+está `corregir_registro_de_trabajo`. Las tres escrituras van en dos llamadas:
+primero sin firma —devuelve el resumen con trabajador, propiedad, fecha, tipo,
+duración y `consecuencias`, sin escribir nada—; léeselo al anfitrión, espera su
+sí y repite con los mismos datos, la `firma` y `confirmado: true`. La firma
+caduca en treinta minutos y sirve una sola vez; si el contrato, su horario, el
+registro o la semana cambiaron, rehúsa: prepara de nuevo. Ante una respuesta
+perdida, consulta `horas_extras` antes de reintentar, porque repetir duplicaría
+el registro. Una fecha dentro de un período calculado o pagado no admite
+registros nuevos ni cambios (sección «Períodos de nómina»).
 
 Consultar requiere «Importes y pagos» (`finance:read`) y «Nómina por
-trabajador» (`payroll:read`); registrar añade «Registrar horas extras»
-(`payroll:overtime`). Las horas de cada trabajador son datos sensibles: dalas
-solo si el anfitrión las pidió.
+trabajador» (`payroll:read`); registrar horas extras añade «Registrar horas
+extras» (`payroll:overtime`); registrar recargos y corregir o eliminar
+registros, «Operaciones de nómina» (`payroll:operations`), y reemplazar un
+registro por una hora extra pide los dos. Las horas de cada trabajador son
+datos sensibles: dalas solo si el anfitrión las pidió.
+
+## Novedades de un contrato
+
+Una novedad es tiempo no trabajado con su causa: una licencia, un permiso, una
+suspensión, una incapacidad o unas vacaciones disfrutadas. Son datos
+sensibles —una incapacidad es un dato de salud—: dalas solo si el anfitrión
+las pidió y no menciones su causa más de lo necesario.
+
+- **Consultar** (`novedades_de_contrato`): con el `contrato_id` y
+  `desde`–`hasta`; trae también las que empiezan antes o terminan después si
+  tocan el rango. `periodo_congelado: true` dice que alguna de sus fechas cae
+  en un período calculado o pagado.
+- **Registrar** (`registrar_novedad`): el `tipo` lo dice el anfitrión; si no
+  está claro cuál es (una licencia remunerada o no, por ejemplo), pregúntaselo.
+  `modo: horas` lleva los `minutos` totales del rango; la incapacidad va
+  siempre en días completos. Un día con otra novedad o con horas registradas
+  no la admite.
+- **Eliminar** (`eliminar_novedad`): con el `novedad_id` de
+  `novedades_de_contrato`; si varias coinciden, pregunta cuál.
+  `periodo_congelado: false` no garantiza que se pueda: una incapacidad cuyo
+  episodio sigue en un período calculado o pagado, o en la liquidación final,
+  tampoco se elimina.
+- **`vacation_enjoyed` solo clasifica el tiempo.** Registrarla no descuenta
+  días del saldo de vacaciones ni los paga, y eliminarla no los devuelve. El
+  saldo se mueve con `gestionar_vacaciones` (sección «Prestaciones»); si el
+  anfitrión quiere ambas cosas, son dos escrituras, cada una con su sí.
+
+Registrar y eliminar van en dos llamadas, como las demás escrituras de nómina;
+ante una respuesta perdida, consulta `novedades_de_contrato` antes de
+reintentar. Consultar requiere «Importes y pagos» y «Nómina por trabajador»;
+registrar y eliminar añaden «Operaciones de nómina» (`payroll:operations`).
+
+## Períodos de nómina
+
+Un período es la nómina de un mes de un contrato. Está en `borrador` (sin
+cifras), `calculado` (liquidado, con sus asientos en el libro), `pagado` o
+`anulado`. Uno calculado o pagado congela su mes: no admite horas, recargos,
+novedades ni descansos nuevos o cambiados.
+
+- **Consultar** (`periodos_de_nomina`): por contrato y año, por propiedad y
+  mes, o el detalle con `periodo_id`. Un borrador con `vista_previa: true` es
+  un cálculo estimado sin guardar: nunca lo presentes como nómina liquidada ni
+  pagada. `acciones_disponibles` dice qué admite el período y con qué
+  herramienta: ofrécele al anfitrión solo esas.
+- **Crear** (`crear_periodo_de_nomina`): el borrador de un mes, sin cifras;
+  luego se calcula con `gestionar_periodo_de_nomina`.
+- **Calcular, recalcular, anular, reabrir o eliminar**
+  (`gestionar_periodo_de_nomina`). Anular retira del libro los asientos del
+  período. Para corregir horas o novedades de un mes ya calculado, el camino es
+  anularlo, reabrirlo, corregir y calcular de nuevo, cada paso con su sí. Un
+  período pagado no se anula ni se recalcula.
+- **Registrar un pago** (`registrar_pago_de_nomina`): anota un pago que el
+  anfitrión **ya hizo**; Booked nunca paga ni ordena transferencias. `nomina`
+  deja pagado un período calculado y **no se deshace**, ni aquí ni en el panel:
+  díselo antes de pedir su sí. `pila` marca pagada su seguridad social, y
+  `cambiar_fecha` corrige la fecha de uno pagado. La `fecha` es el día en que
+  salió el dinero: pregúntasela si no la dijo; nunca es futura.
+
+Las cuatro escrituras van en dos llamadas. La preparación devuelve `antes`,
+`despues`, los `asientos` del libro por pagador, `avisos` e `impedimentos`; con
+impedimentos no hay firma: cuéntaselos, no los arregles preguntando. Léele las
+cifras y los avisos, espera su sí y repite con los mismos datos, la `firma` y
+`confirmado: true`. La firma caduca en treinta minutos y sirve una sola vez; si
+las cifras o los registros cambiaron, rehúsa: prepara de nuevo. Ante una
+respuesta perdida, consulta `periodos_de_nomina` antes de reintentar.
+
+Consultar requiere «Importes y pagos» y «Nómina por trabajador»; crear,
+gestionar y registrar pagos añaden «Períodos y prestaciones de nómina»
+(`payroll:periods`). Nunca viajan el documento ni los datos bancarios del
+trabajador.
+
+## Prestaciones: vacaciones, prima y cesantías
+
+- **Consultar** (`prestaciones_de_contrato`): con el `contrato_id` y, si hace
+  falta, el `ano`. `dias_de_vacaciones_pendientes` es el saldo registrado de
+  todo el contrato, sin filtrar por año ni recalcular a hoy; `null` significa
+  que no hay registros de vacaciones, nunca cero días.
+- **Vacaciones.** `causar_vacaciones` registra un período de causación con sus
+  días pendientes; no crea asientos ni paga. `gestionar_vacaciones` suma a ese
+  registro los días disfrutados y los compensados en dinero que el anfitrión
+  ya acordó con el trabajador (`registrar_disfrute`; pide los dos, 0 si no
+  hubo), o lo revierte entero con sus asientos (`revertir`). Si la preparación
+  dice `ya_registrada`, esa operación ya quedó hecha —es lo normal tras una
+  respuesta perdida—: no la repitas. Solo si el anfitrión confirma que es otro
+  disfrute igual, prepara con `repetir_tras_operacion_id`.
+- **Prima.** `calcular_prima` la causa por semestre (1, enero a junio; 2, julio
+  a diciembre); `gestionar_prima` la recalcula, registra su pago
+  (`marcar_pagada`) o revierte ese registro (`revertir_pago`).
+- **Cesantías.** `calcular_cesantias` causa las de un año con sus intereses;
+  `gestionar_cesantias` registra su consignación al fondo o su pago
+  (`consignar_o_pagar`), el pago de los intereses y la reversión de cada uno.
+  `valor_consignado_centavos` va en centavos; si el anfitrión consignó otra
+  cifra que la calculada, usa la suya.
+
+Causar o calcular no paga nada, y registrar un pago o una consignación solo
+anota lo que el anfitrión ya hizo, con la fecha en que lo hizo, nunca futura:
+si la preparación propone hoy, confírmala con él. Las seis escrituras van en
+dos llamadas; la preparación trae antes, después, asientos, `avisos` e
+`impedimentos` (ya calculada, salario integral, aprendiz en etapa lectiva,
+contrato no activo), que se le cuentan, no se arreglan preguntando. Ante una
+respuesta perdida, consulta `prestaciones_de_contrato`; en vacaciones, prepara
+otra vez con los mismos datos y mira si dice `ya_registrada`. Consultar
+requiere «Importes y pagos» y «Nómina por trabajador»; escribir añade
+«Períodos y prestaciones de nómina» (`payroll:periods`).
 
 ## Tono
 
