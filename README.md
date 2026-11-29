@@ -423,10 +423,14 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   `comision_plataforma_porcentaje` (base) e `iva_comision_porcentaje` (IVA
   sobre la comisión), sin otros cambios. Por ejemplo, base 18 e IVA 19 dan
   21,42 % efectivo. Requiere `finance:read` y `bookings:update` para
-  confirmar. El resumen compara comisión, payout, reparto, saldo y libro
-  contable; confirma solo con la firma y el sí explícito. No altera el total
-  del huésped, los pagos ni las tarifas globales. No aplica a conjuntos ni
-  ventas por agente comisionista. No añade herramientas a `tools/list`.
+  confirmar. El resumen compara comisión, payout, reparto, administración
+  y saldo exigible; el libro contable y el estado del portal requieren sus
+  permisos específicos. Confirma solo con la firma y el sí explícito. No
+  altera el total del huésped, los pagos ni las tarifas globales; rechaza
+  discrepancias de condiciones económicas o subtotales. No aplica a
+  conjuntos, ventas por agente comisionista ni reservas de anfitrión externo.
+  Si se pierde la respuesta, consulta `detalle.comision_plataforma` en
+  `ver_reserva`. No añade herramientas a `tools/list`.
 - **Cambiar el estado** (`preparar_cambio_de_estado_de_reserva` →
   `cambiar_estado_de_reserva`): confirmar, volver a pendiente, no-show,
   reconfirmar, reactivar o reabrir, en cualquier canal. Cancelar sigue siendo

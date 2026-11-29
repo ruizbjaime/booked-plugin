@@ -1152,13 +1152,19 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   Por ejemplo, 18 y 19 representan 21,42 % efectivo: nunca envíes 21,42 como
   base. Si falta alguno, pregunta al anfitrión. Lee el antes y después con
   comisión base, IVA, comisión total, payout, reparto anfitrión/propietario,
-  saldo y libro contable, y los avisos. Espera el sí explícito a ese resumen
-  y solo entonces usa `editar_reserva` con la firma y `confirmado: true`.
-  No cambia el total del huésped, los pagos ni la comisión global del canal.
-  Exige «Importes y pagos» (`finance:read`) además de los permisos de edición
-  de reservas; no aplica a conjuntos ni a ventas por agente comisionista.
-  Si la firma o la proyección cambió, prepara y confirma de nuevo. Si las
-  líneas no cuadran con el total, no intentes ajustar el precio por esta vía.
+  condiciones e importe de administración, saldo exigible y avisos. El libro
+  contable y el estado de cobro del portal solo vienen con los permisos
+  financieros específicos: no deduzcas datos de un campo ausente. Espera el
+  sí explícito al resumen y solo entonces usa `editar_reserva` con la firma y
+  `confirmado: true`. No cambia el total del huésped, sus pagos ni la comisión
+  global del canal. Exige «Importes y pagos» (`finance:read`) y permisos de
+  edición de reservas; no aplica a conjuntos, ventas por agente comisionista
+  ni reservas de anfitrión externo (se corrigen en Booked). Si la firma o la
+  proyección cambió, prepara y confirma de nuevo. Si los subtotales de las
+  líneas o las condiciones económicas no coinciden con lo guardado, revisa
+  esa discrepancia en Booked, sin ajustar el precio por esta vía. Ante una
+  respuesta perdida, verifica los porcentajes guardados en
+  `ver_reserva` → `detalle.comision_plataforma` antes de reintentar.
 
   **Mantener o recalcular el precio.** Al corregir la ocupación o las
   mascotas sin mover las fechas, Booked mira si los precios de esa reserva
