@@ -1781,6 +1781,8 @@ requiere «Importes y pagos» y «Nómina por trabajador»; escribir añade
 `cumplimiento_tra_sire` sigue siendo la consulta resumida («¿qué me falta
 reportar?»). Usa `detalle_tra_sire` para revisar los pendientes de una reserva y
 los campos faltantes, sin buscar ni exponer identidades con otras herramientas.
+El detalle individual requiere los permisos de anfitrión `tra_guest_registration.view`
+y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
 un módulo está deshabilitado, no lo informes como pendiente.
 
@@ -1801,12 +1803,16 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `captura: null`. Para envío y exportación usa la reserva de la cabaña.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
   configurada, la llegada realizada y los registros completos sin revisión.
+  Debe haber exactamente un titular.
   `encolado: true` no significa recibido; comprueba el estado con
   `detalle_tra_sire`. Una situación `en_revision` o intento `unknown` no
   autoriza a reenviar: verifica primero el resultado real en el portal del
   MinCIT. Usa `conciliar_tra` con el `intento_id`, `resultado_externo` y
   `motivo` que se comprobó, y el `remote_registration_id` confirmado cuando
-  se requiera para éxito. No supongas que falló ni repitas si se desconoce.
+  se requiera para éxito. Si otra persona ya registró una verificación, vuelve a
+  consultar el intento y prepara una nueva conciliación antes de confirmar.
+  Ante un envío parcial, revisa los comprobantes de cada huésped y ten presente
+  que la alerta crítica llega a administración. No supongas que falló ni repitas si se desconoce.
 - **SIRE.** `exportar_sire` genera un TXT para carga manual (`movimiento`:
   `E` entrada, `S` salida, `ES` ambas). Lee también el aviso de salida
   anticipada. Exportar no transmite a Migración Colombia ni marca el reporte.
