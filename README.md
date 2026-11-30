@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —149 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —163 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -154,7 +154,9 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    `gestionar_cesantias` ([PR #1014](https://github.com/ruizbjaime/booked/pull/1014));
    verifica también las tres escrituras de gastos del [PR #1015](https://github.com/ruizbjaime/booked/pull/1015).
    La corrección de comisión e IVA individual requiere el [PR #1016](https://github.com/ruizbjaime/booked/pull/1016): comprueba que `preparar_edicion_de_reserva` anuncia ambos porcentajes y que `ver_reserva` permite consultar el desglose guardado.
-   `tools/list` debe devolver las 149 herramientas en una sola página. Actualizar solo el plugin no
+   Para la cobertura operativa del anfitrión, verifica también las catorce
+   herramientas de la sección «Cobertura operativa del anfitrión».
+   `tools/list` debe devolver las 163 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -536,6 +538,54 @@ Primero debe desplegarse el [PR #590 del servidor](https://github.com/ruizbjaime
 y, para escribir, estar habilitado `INTEGRATION_WRITES_ENABLED=true`.
 Actualizar el plugin no concede estos permisos.
 
+## Cobertura operativa del anfitrión
+
+Estas operaciones requieren desplegar primero la versión del servidor Booked
+que las incorpora. Descubre las herramientas con el catálogo MCP y consulta
+sus esquemas antes de llamar: instalar el plugin no despliega el backend ni
+amplía las autorizaciones vigentes.
+
+| Flujo | Lectura, preparación y escritura | Alcance y límites |
+| --- | --- | --- |
+| Cobrar comisiones de reservas comisionadas | `comisiones_de_reservas_comisionadas`, `preparar_gestion_de_comision_comisionada` y `gestionar_comision_comisionada` | Pendientes por vencimiento (salida) y cobros por fecha efectiva. Registra, corrige o anula el cobro ya realizado, sin modificar la comisión pactada ni transferir dinero. |
+| Gestionar trabajadores ocasionales | `trabajadores_ocasionales`, `gestionar_trabajador_ocasional` | Consulta fichas de todo el anfitrión e historial o saldos por propiedades autorizadas; crea, edita (también activa o desactiva) o elimina fichas, conservando su historial. El trabajo y su pago se registran por separado mediante `gestionar_gasto` y `gestionar_pago_de_gasto`. |
+| Renovar un contrato de nómina | `ver_contrato`, `gestionar_vigencia_de_contrato` | Renueva un contrato fijo activo o lo convierte a indefinido. Terminar contratos, modificar salarios o pagadores requiere el panel. |
+| TRA | `detalle_tra_sire`, `preparar_registros_tra_sire`, `completar_registro_tra_sire`, `enviar_tra`, `conciliar_tra` | Crea borradores y completa registros; encola el envío al MinCIT y concilia solo tras comprobar externamente un resultado ambiguo. Nunca reenvía a ciegas. |
+| SIRE | `detalle_tra_sire`, `preparar_registros_tra_sire`, `completar_registro_tra_sire`, `exportar_sire`, `marcar_reporte_sire` | Crea borradores y completa registros, exporta el TXT para carga manual y marca el reporte solo después de que el anfitrión confirme la carga. Exportar no equivale a reportar. |
+
+Las consultas de cumplimiento no necesitan revelar documentos ni identidades:
+no se deben buscar en otras herramientas. Para completar un registro, usa solo
+los datos necesarios facilitados por el anfitrión; no transcribas los archivos
+de SIRE con información de huéspedes en el chat. `preparar_registros_tra_sire`
+es una escritura: crea borradores solo tras su propia confirmación. Una
+respuesta `encolado: true` de TRA no implica recepción por MinCIT. La
+exportación SIRE devuelve el archivo en Base64: conserva los bytes exactos
+en un TXT para el anfitrión si el cliente permite entregarlo; de lo contrario,
+remite a la descarga del panel. No envíes esos datos a otros servicios.
+
+Selecciona exclusivamente los permisos necesarios para cada flujo:
+
+| Flujo | Lecturas | Escrituras |
+| --- | --- | --- |
+| Comisiones de reservas comisionadas | `brokered:read`, `finance:read` | `brokered:commission_payments` |
+| Trabajadores ocasionales | `occasional_workers:read`; historial y pendientes añaden `finance:read`, `properties:read` | `occasional_workers:manage` para fichas, `finance:expenses` o `finance:expense_payments` para sus gastos y pagos (con las lecturas económicas y de propiedades) |
+| Vigencia de contratos | `finance:read`, `payroll:read` | `payroll:contract_validity` |
+| TRA | `compliance:read` | `compliance:capture`, `tra:submit`, `tra:reconcile`, según la acción |
+| SIRE | `compliance:read` | `compliance:capture`, `sire:export`, `sire:report`, según la acción |
+
+En OAuth, desconecta y vuelve a conectar Booked seleccionando los permisos y
+las propiedades necesarias en el consentimiento. En la variante manual,
+emite una credencial con ese alcance y actualiza la configuración. Comprueba
+`alcance_del_token`: la autorización no sustituye los permisos del anfitrión
+en el panel y los permisos de escritura no habilitan una instalación con
+escrituras apagadas.
+
+Para cada escritura, prepara según su esquema, muestra el resumen y
+consecuencias sin datos personales innecesarios, y espera un sí explícito
+antes de usar `firma` y `confirmado: true`. Cada nueva preparación requiere su
+propia confirmación. Tras una respuesta perdida, consulta el estado antes de
+repetir, y conserva las claves de idempotencia indicadas para gastos y pagos.
+
 ## Preguntas de análisis
 
 Estas herramientas de solo lectura contestan preguntas sobre personas, patrones
@@ -583,7 +633,7 @@ Booked con el [PR #1007](https://github.com/ruizbjaime/booked/pull/1007), ese
 permiso solo se ofrece a quien puede ver en el panel los contratos, sus
 registros de horas y las finanzas de la propiedad, y desde el [PR #1012](https://github.com/ruizbjaime/booked/pull/1012), también
 sus novedades; el rol de anfitrión por defecto ya los tiene todos. Los datos
-de TRA/SIRE llegan solo como estados y conteos. `gastos` y `gastos_de_nomina` dicen quién asume cada
+de las consultas de TRA/SIRE llegan solo como estados, campos pendientes y conteos. `gastos` y `gastos_de_nomina` dicen quién asume cada
 costo. Cada gasto de `gastos` trae `tipo` (`general` o
 `mano_de_obra_ocasional`) y, en el segundo, `persona`: un
 `trabajador_ocasional` o un `trabajador` de la nómina, con `id` y `nombre`,
@@ -598,7 +648,7 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Ochenta y seis herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Noventa y una herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el

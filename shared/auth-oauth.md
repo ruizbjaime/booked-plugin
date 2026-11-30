@@ -37,6 +37,20 @@
   «Importes y pagos» y «Consultar contactos» al volver a autorizar. Los
   permisos de cotizaciones requieren «Cotizaciones»; editar una administrada o
   convertir una antigua sin precio guardado, también «Cotizar estancias».
+- **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
+  «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
+  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
+  Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
+  renovarlo o convertirlo añade «Vigencia de contratos laborales»
+  (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
+  ocasionales» (`occasional_workers:read`), y escribirlas añade «Gestionar
+  trabajadores ocasionales» (`occasional_workers:manage`); su historial y
+  pendientes requieren además «Importes y pagos» y «Propiedades y canales».
+  Los flujos regulatorios requieren
+  «Cumplimiento TRA/SIRE» (`compliance:read`) y únicamente el permiso de la
+  acción necesaria: «Capturar datos regulatorios», «Enviar TRA», «Conciliar
+  TRA», «Exportar SIRE» o «Marcar reporte SIRE». Si falta un permiso,
+  reconecta OAuth y selecciona ese permiso y sus lecturas.
 - **La autorización OAuth no caduca por tiempo.** El cliente renueva sus
   accesos automáticamente. Se revoca desde *Booked → Ajustes → Integraciones
   API*. Si `caduca` es `null`, no anuncies una caducidad de 30 días ni pidas

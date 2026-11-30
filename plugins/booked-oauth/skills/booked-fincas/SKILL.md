@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE pendiente, trabajadores, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -19,8 +19,11 @@ cancelada o la retención de un conjunto cancelado, convertir en reserva un
 bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
 enviar un borrador por correo, cambiar su estado, editarlo o convertir una
 aceptada en reserva, convertir en cotización o en reserva, o descartar, una
-solicitud del sitio, y
-llevar la nómina de un trabajador: sus descansos y compensatorios, horas
+solicitud del sitio,
+registrar, corregir o anular el cobro de comisiones de reservas comisionadas,
+gestionar las fichas de trabajadores ocasionales y sus gastos, gestionar
+registros de cumplimiento TRA/SIRE y llevar la nómina de un trabajador: la
+vigencia de su contrato, sus descansos y compensatorios, horas
 extras, recargos y novedades, sus períodos de nómina y el registro de su pago,
 y sus vacaciones, prima y cesantías. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
@@ -98,6 +101,20 @@ pertenece a una herramienta sino a la respuesta.
   «Importes y pagos» y «Consultar contactos» al volver a autorizar. Los
   permisos de cotizaciones requieren «Cotizaciones»; editar una administrada o
   convertir una antigua sin precio guardado, también «Cotizar estancias».
+- **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
+  «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
+  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
+  Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
+  renovarlo o convertirlo añade «Vigencia de contratos laborales»
+  (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
+  ocasionales» (`occasional_workers:read`), y escribirlas añade «Gestionar
+  trabajadores ocasionales» (`occasional_workers:manage`); su historial y
+  pendientes requieren además «Importes y pagos» y «Propiedades y canales».
+  Los flujos regulatorios requieren
+  «Cumplimiento TRA/SIRE» (`compliance:read`) y únicamente el permiso de la
+  acción necesaria: «Capturar datos regulatorios», «Enviar TRA», «Conciliar
+  TRA», «Exportar SIRE» o «Marcar reporte SIRE». Si falta un permiso,
+  reconecta OAuth y selecciona ese permiso y sus lecturas.
 - **La autorización OAuth no caduca por tiempo.** El cliente renueva sus
   accesos automáticamente. Se revoca desde *Booked → Ajustes → Integraciones
   API*. Si `caduca` es `null`, no anuncies una caducidad de 30 días ni pidas
@@ -361,8 +378,8 @@ Al contestar:
   trabajador ocasional no sale en `trabajadores` ni su pago en
   `gastos_de_nomina`: no es nómina. Al revés, lo pagado a un `trabajador` de
   la nómina por un trabajo puntual sale solo en `gastos`: para todo lo que
-  recibió, consulta las dos. Crear la ficha de un ocasional y registrar el
-  gasto se hacen en el panel de Booked: ninguna herramienta los crea.
+  recibió, consulta las dos. Para crear o actualizar una ficha y registrar su gasto, sigue la sección
+  «Trabajadores ocasionales».
 - **La nómina por trabajador solo llega con «Nómina por trabajador»
   (`payroll:read`).** Sin ese permiso viaja en totales y por concepto, y pedir
   el detalle se rechaza: di que falta el permiso, no que no hay datos. Los
@@ -373,7 +390,7 @@ Al contestar:
   `propietario_id` devuelve `propietarios`: pregunta cuál. `detalle_oculto` es
   un permiso del anfitrión en Booked (el monto de la línea sí cuenta);
   `completo: false`, una propiedad quedó en `excluidas`: dilo.
-- **TRA/SIRE llega en estados y conteos, nunca en identidades.**
+- **La consulta resumida de TRA/SIRE llega en estados y conteos, nunca en identidades.**
   `cumplimiento_tra_sire` no trae nombres, documentos ni nacionalidades de los
   huéspedes: no los busques por otra herramienta. Un módulo en `null` es que la
   propiedad no lo tiene activo, no que falte reportar; la TRA se debe desde el
@@ -1006,7 +1023,8 @@ una reserva concreta.
    y caduca en hasta treinta minutos, sin pasar de medianoche en Bogotá. El
    servidor revalida permisos, identidad, disponibilidad e importes al guardar.
 5. Comunica el número de reserva y su estado. No registra pagos ni cobros de
-   comisión; se gestionan en Booked. Ante una respuesta perdida, consulta
+   comisión. Estos últimos se registran aparte (sección «Cobro de comisiones
+   de reservas comisionadas»). Ante una respuesta perdida, consulta
    `reservas_comisionadas` antes de preparar otra creación. Si el resumen cambió
    o venció la firma, vuelve a preparar y espera otro sí.
 
@@ -1014,6 +1032,40 @@ Requiere `brokered:create` y las lecturas `brokered:read`, `finance:read` y
 `contacts:read`, dentro del alcance autorizado de propiedades comisionadas.
 Dar de alta un contacto nuevo requiere además `contacts:create`. Actualizar el
 plugin no amplía los permisos de una credencial existente.
+
+## Cobro de comisiones de reservas comisionadas
+
+- «¿Qué comisiones de reservas comisionadas tengo pendientes?», «¿cuáles
+  cobré?»: consulta `comisiones_de_reservas_comisionadas`. No mezcles los IDs
+  con los del inventario administrado, ni el monto de la comisión del
+  anfitrión con el total de la estancia que paga el huésped. Lee el estado,
+  vencimiento y fecha de cobro devueltos por Booked: `estado_comision: pending`
+  filtra `desde`/`hasta` por salida (vencimiento), `paid` por fecha de cobro
+  registrada. `solo_vencidas: true` limita a salidas anteriores a hoy y se usa
+  solo con `pending`. `total` incluye todas las coincidencias aunque la lista
+  esté truncada. El historial muestra cobros vigentes, no sus correcciones.
+- Para registrar un cobro ya recibido, corregir su fecha o anular el registro,
+  identifica primero la reserva. Usa `preparar_gestion_de_comision_comisionada`
+  con `reserva_comisionada_id` y `operacion: registrar`, `corregir` o `anular`.
+  Las dos primeras requieren `fecha_cobro`: no la elijas por el anfitrión ni
+  la sustituyas por hoy; nunca es futura. Anular no lleva fecha ni devuelve
+  dinero; corregir la fecha no cambia el importe de la comisión. Se registra
+  la comisión completa, no pagos parciales.
+- Presenta el antes y después económicos y, si se anuncia, el cambio de
+  propietario asociado. Con `lista_para_confirmar: true`, espera su
+  confirmación explícita y llama `gestionar_comision_comisionada` solo con
+  `firma` y `confirmado: true`. La firma es de un uso y caduca en treinta
+  minutos.
+  Ante un fallo o una respuesta perdida, vuelve a consultar el cobro antes de
+  repetir. Si cambió el resumen, prepara otra vez y espera un nuevo sí.
+- No hay movimiento bancario ni cobro al huésped por esta vía. La gestión de
+  la comisión no equivale a editar la reserva comisionada ni a cambiar su
+  importe pactado.
+
+Consultar y preparar requieren `brokered:read` y `finance:read`; ejecutar
+requiere además «Gestionar cobros de comisiones»
+(`brokered:commission_payments`). Solo cubre las propiedades
+comisionadas autorizadas: las administradas no conceden ese acceso.
 
 ## Cancelar o archivar una reserva
 
@@ -1484,6 +1536,74 @@ que Booked solo conoce las fechas.
 4. Recuérdale comprobar en la extranet de la plataforma que el huésped es ese:
    el calendario importado no dice quién reservó.
 
+## Trabajadores ocasionales
+
+Un trabajador ocasional no tiene por ello un contrato de nómina. Para trabajos
+puntuales («pagué por la poda», «¿ya está registrado Pedro?»), consulta
+`trabajadores_ocasionales`: `vista: fichas` (por defecto) y `buscar` por
+nombre, o `trabajador_id` para una ficha, incluso eliminada. La lista es de
+fichas del anfitrión, no por propiedad; recorre `pagina` mientras `hay_mas`
+sea true. No lo confundas con un trabajador de `trabajadores` que hizo un
+trabajo puntual. Desambigua los nombres antes de modificar una ficha o
+atribuirle un gasto. No pidas datos personales que la herramienta no
+necesite, ni reproduzcas los que no pidió el anfitrión.
+
+Usa `gestionar_trabajador_ocasional` para crear, editar (también activar o
+desactivar con `activo`) o eliminar una ficha. Para crear basta el nombre;
+documento, teléfono y notas son opcionales. Prepara primero sin firma,
+explica el antes y después, los homónimos y, si se elimina, que conserva el
+historial. No fuerces un cambio de identidad si Booked indica que está
+compartida con otra ficha. Espera un sí explícito y llama de nuevo solo con
+`firma` y `confirmado: true`. Si una ficha requiere operaciones que el servidor no
+ofrece, remite al panel; no crees otra ficha para evitar impedimentos.
+Ante una respuesta perdida, consulta la ficha antes de preparar otra
+creación.
+
+Para el historial de servicios o los pendientes, usa la misma consulta con
+`vista: historial` o `pendientes` y `trabajador_id`, y, si procede,
+`propiedad_id`. Los totales son de gastos causados dentro de las propiedades
+autorizadas; no sumes páginas para recalcularlos. Consulta `gastos` con
+`gasto_id` si necesitas los pagos individuales.
+
+La ficha no registra el costo ni el pago. Registra el trabajo como gasto de
+`mano_de_obra_ocasional` mediante `gestionar_gasto`, con `persona_tipo:
+trabajador_ocasional`, `persona_id` y la propiedad. Anota el desembolso real con
+`gestionar_pago_de_gasto`, conservando las claves de idempotencia de ambas
+operaciones y pidiendo confirmación por separado para cada preparación.
+No crees una nómina ni des por pagado un gasto por crear su ficha. Revisa
+primero `gastos` si se perdió la respuesta; no dupliques importe ni pago.
+
+Consultar fichas requiere «Trabajadores ocasionales»
+(`occasional_workers:read`); escribir añade «Gestionar trabajadores
+ocasionales» (`occasional_workers:manage`). El historial y los pendientes
+requieren además `finance:read` y `properties:read`. Registrar servicios o
+pagos necesita esas dos lecturas y respectivamente `finance:expenses` o
+`finance:expense_payments`, además de los permisos del panel aplicables.
+
+## Vigencia de un contrato de nómina
+
+Identifica el trabajador con `trabajadores` y consulta el contrato específico
+con `ver_contrato` por su ID. Incluye vigencia, renovaciones, versiones del
+horario y salario, pagadores, novaciones y día mensual de pago; no incluye
+documentos, datos bancarios ni de contacto. Distingue un contrato activo de
+uno terminado y sus fechas de vigencia. No deduzcas el estado contractual
+del hecho de que exista un pago o período de nómina. Evita mostrar datos
+laborales o personales que no sean necesarios para la respuesta.
+
+Sobre un contrato a término fijo activo, usa `gestionar_vigencia_de_contrato`
+con `accion: renovar` y `nuevo_fin` pactado, o `accion: convertir_a_indefinido`
+con `fecha_acuerdo` (si propone hoy, confírmalo con el anfitrión) y motivo
+opcional. Prepara sin firma y muestra las fechas y los efectos sobre la
+relación laboral que Booked anuncia, incluidos los horarios y eventos que se
+sustituyan, avisos o impedimentos. No decidas fechas ni motivos por el anfitrión. Repite los
+mismos argumentos con `firma` y `confirmado: true` tras su sí explícito; si
+cambia la preparación, pide otro sí. Ante una respuesta perdida, vuelve a
+consultar `ver_contrato` antes de repetir. No prometas que el cambio liquida,
+paga o modifica por sí solo importes de un período de nómina. No termina
+contratos ni modifica salarios o pagadores: eso sigue en el panel de Booked.
+Consultar requiere `finance:read` y `payroll:read`; escribir añade
+«Vigencia de contratos laborales» (`payroll:contract_validity`).
+
 ## Descansos de un trabajador
 
 El descanso obligatorio de la semana (lunes a domingo) es el domingo, salvo que
@@ -1711,6 +1831,74 @@ respuesta perdida, consulta `prestaciones_de_contrato`; en vacaciones, prepara
 otra vez con los mismos datos y mira si dice `ya_registrada`. Consultar
 requiere «Importes y pagos» y «Nómina por trabajador»; escribir añade
 «Períodos y prestaciones de nómina» (`payroll:periods`).
+
+## Gestionar TRA/SIRE
+
+`cumplimiento_tra_sire` sigue siendo la consulta resumida («¿qué me falta
+reportar?»). Usa `detalle_tra_sire` para revisar los pendientes de una reserva y
+los campos faltantes, sin buscar ni exponer identidades con otras herramientas.
+El detalle individual requiere los permisos de anfitrión `tra_guest_registration.view`
+y `sire_guest_registration.view`, además del alcance de la credencial.
+Un registro completo no equivale a un reporte recibido por una autoridad. Si
+un módulo está deshabilitado, no lo informes como pendiente.
+
+- **Completar datos.** `preparar_registros_tra_sire` crea los borradores
+  desde el directorio de Booked: pese a su nombre es una escritura que
+  requiere preparación y confirmación propias; no transmite. Consulta otra
+  vez `detalle_tra_sire` y usa `completar_registro_tra_sire` con
+  `registro_id`, `version_tra`, `version_sire` cuando corresponda y los campos
+  faltantes o inválidos. Para una ficha SIRE independiente usa solo
+  `registro_sire_id` y `version_sire` con el objeto `sire`. En una ficha compartida, una corrección
+  TRA puede cambiar los datos derivados o retirar o reactivar la ficha SIRE, incluso
+  si omites el objeto `sire`. Antes de pedir confirmación, muestra los cambios
+  enmascarados y la acción indicada en `efecto_sire`. Pide solo los datos requeridos que el anfitrión pueda aportar; nunca inventes documentos,
+  nacionalidad u otros datos de los huéspedes. No copies información personal
+  completa en resúmenes de chat.
+  En conjuntos, usa la reserva y los identificadores de `detalle.captura`
+  para editar. La consulta de una cabaña con alcance parcial puede devolver
+  `captura: null`. Para envío y exportación usa la reserva de la cabaña.
+- **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
+  configurada, la llegada realizada y los registros completos sin revisión.
+  Debe haber exactamente un titular.
+  `encolado: true` no significa recibido; comprueba el estado con
+  `detalle_tra_sire`. Una situación `en_revision` o intento `unknown` no
+  autoriza a reenviar: verifica primero el resultado real en el portal del
+  MinCIT. Usa `conciliar_tra` con el `intento_id`, `resultado_externo` y
+  `motivo` que se comprobó, y el `remote_registration_id` confirmado cuando
+  se requiera para éxito. Si otra persona ya registró una verificación, vuelve a
+  consultar el intento y prepara una nueva conciliación antes de confirmar.
+  Ante un envío parcial, revisa los comprobantes de cada huésped y ten presente
+  que la alerta crítica llega a administración. No supongas que falló ni repitas si se desconoce.
+- **SIRE.** `exportar_sire` genera un TXT para carga manual (`movimiento`:
+  `E` entrada, `S` salida, `ES` ambas). Lee también el aviso de salida
+  anticipada. Exportar no transmite a Migración Colombia ni marca el reporte.
+  Tras confirmar, la respuesta trae `archivo`, `contenido_base64`, `sha256`
+  y `lineas`. Si el cliente permite entregar archivos, conserva el TXT exacto
+  decodificando Base64 localmente y entrégalo solo al anfitrión autorizado;
+  si no, remite a la descarga del panel. No pegues las filas ni el Base64 en
+  el chat, ni envíes el archivo a otro servicio. Usa `marcar_reporte_sire`
+  con `reportado: true` solo cuando el anfitrión confirme la carga real;
+  `reportado: false` desmarca un reporte tras su confirmación. No repitas un
+  archivo ya cargado.
+
+Cada escritura de esta sección va en dos llamadas a la misma herramienta:
+primero sin firma, presenta el resumen y espera el sí; repite los mismos
+argumentos con `firma` y `confirmado: true`. No confirmes si hay impedimentos,
+falta firma o no se mostró el resumen. No repitas envíos de forma automática.
+Si se requiere una acción externa en los portales oficiales o una herramienta no está disponible, explica ese paso sin
+simular que ya se hizo en Booked.
+
+La lectura usa «Cumplimiento TRA/SIRE» (`compliance:read`). Además, concede
+solo los permisos de escritura de la operación solicitada:
+
+- «Capturar datos regulatorios» (`compliance:capture`) para completar datos.
+- «Enviar TRA» (`tra:submit`) para enviar.
+- «Conciliar TRA» (`tra:reconcile`) para resolver envíos ambiguos.
+- «Exportar SIRE» (`sire:export`) para exportar.
+- «Marcar reporte SIRE» (`sire:report`) para marcar la carga manual.
+
+Si falta un permiso, vuelve a autorizar OAuth o emite un token manual con
+ese alcance, según tu conexión; actualizar el plugin no lo concede. El alcance de propiedades y los permisos del panel se mantienen.
 
 ## Tono
 
