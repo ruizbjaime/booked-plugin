@@ -1846,8 +1846,10 @@ un módulo está deshabilitado, no lo informes como pendiente.
   vez `detalle_tra_sire` y usa `completar_registro_tra_sire` con
   `registro_id`, `version_tra`, `version_sire` cuando corresponda y los campos
   faltantes o inválidos. Para una ficha SIRE independiente usa solo
-  `registro_sire_id` y `version_sire` con el objeto `sire`. Los campos omitidos se conservan. Pide solo los
-  datos requeridos que el anfitrión pueda aportar; nunca inventes documentos,
+  `registro_sire_id` y `version_sire` con el objeto `sire`. En una ficha compartida, una corrección
+  TRA puede cambiar los datos derivados o retirar o reactivar la ficha SIRE, incluso
+  si omites el objeto `sire`. Antes de pedir confirmación, muestra los cambios
+  enmascarados y la acción indicada en `efecto_sire`. Pide solo los datos requeridos que el anfitrión pueda aportar; nunca inventes documentos,
   nacionalidad u otros datos de los huéspedes. No copies información personal
   completa en resúmenes de chat.
   En conjuntos, usa la reserva y los identificadores de `detalle.captura`
