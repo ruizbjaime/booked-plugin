@@ -1848,6 +1848,9 @@ un módulo está deshabilitado, no lo informes como pendiente.
   datos requeridos que el anfitrión pueda aportar; nunca inventes documentos,
   nacionalidad u otros datos de los huéspedes. No copies información personal
   completa en resúmenes de chat.
+  En conjuntos, usa la reserva y los identificadores de `detalle.captura`
+  para editar. La consulta de una cabaña con alcance parcial puede devolver
+  `captura: null`. Para envío y exportación usa la reserva de la cabaña.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
   configurada, la llegada realizada y los registros completos sin revisión.
   `encolado: true` no significa recibido; comprueba el estado con
