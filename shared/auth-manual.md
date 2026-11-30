@@ -37,5 +37,19 @@
   cotizaciones requieren «Cotizaciones»; editar una administrada o convertir
   una antigua sin precio guardado, también «Cotizar estancias». Actualizar el
   plugin no amplía los permisos del token existente.
+- **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
+  «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
+  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
+  Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
+  renovarlo o convertirlo añade «Vigencia de contratos laborales»
+  (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
+  ocasionales» (`occasional_workers:read`), y escribirlas añade «Gestionar
+  trabajadores ocasionales» (`occasional_workers:manage`); su historial y
+  pendientes requieren además «Importes y pagos» y «Propiedades y canales».
+  Los flujos regulatorios requieren
+  «Cumplimiento TRA/SIRE» (`compliance:read`) y únicamente el permiso de la
+  acción necesaria: «Capturar datos regulatorios», «Enviar TRA», «Conciliar
+  TRA», «Exportar SIRE» o «Marcar reporte SIRE». Si falta un permiso,
+  emite una credencial con esa acción y sus lecturas.
 - **`caduca` a menos de siete días** (lo devuelve `alcance_del_token`): avísalo
   al final de la respuesta, una sola vez por conversación, con la fecha.

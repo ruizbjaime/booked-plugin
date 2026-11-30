@@ -3,6 +3,23 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.36.0 — 2026-11-30
+
+- Documenta cinco flujos nuevos: cobro de comisiones de reservas comisionadas,
+  fichas y servicios de trabajadores ocasionales, vigencia de contratos fijos,
+  gestión de registros y envío o conciliación TRA y exportación o marcación
+  SIRE. Consulta el catálogo y prepara cada escritura con firma y confirmación
+  explícita. Los servicios y pagos de ocasionales reutilizan las operaciones de
+  gastos existentes; la terminación de contratos sigue en el panel.
+- Inventario de 163 herramientas (91 de lectura y 72 de escritura), catorce
+  nuevas. Requiere desplegar el backend que las incorpora. Actualizar el
+  plugin no concede permisos: reconecta OAuth y selecciona los permisos y
+  propiedades necesarios, o emite un token manual con ese alcance.
+- Las consultas regulatorias no exponen identidades; una TRA encolada no es
+  recibida y un envío ambiguo se concilia después de verificarlo en MinCIT.
+  La exportación SIRE contiene datos personales y se carga manualmente; no
+  marca un reporte ni realiza un envío por sí sola.
+
 ## 0.35.0 — 2026-11-29
 
 - Documenta la corrección de comisión de plataforma e IVA de una reserva
