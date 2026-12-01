@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -23,7 +23,8 @@ solicitud del sitio,
 registrar, corregir o anular el cobro de comisiones de reservas comisionadas,
 gestionar las fichas de trabajadores ocasionales y sus gastos, gestionar
 registros de cumplimiento TRA/SIRE y llevar la nómina de un trabajador: la
-vigencia de su contrato, sus descansos y compensatorios, horas
+vigencia de su contrato y el reparto de su costo entre pagadores, sus
+descansos y compensatorios, horas
 extras, recargos y novedades, sus períodos de nómina y el registro de su pago,
 y sus vacaciones, prima y cesantías. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
@@ -1528,7 +1529,8 @@ pagos necesita esas dos lecturas y respectivamente `finance:expenses` o
 
 Identifica el trabajador con `trabajadores` y consulta el contrato específico
 con `ver_contrato` por su ID. Incluye vigencia, renovaciones, versiones del
-horario y salario, pagadores, novaciones y día mensual de pago; no incluye
+horario y salario, pagadores, el reparto del costo entre ellos (`reparto`:
+vigente e historial por mes), novaciones y día mensual de pago; no incluye
 documentos, datos bancarios ni de contacto. Distingue un contrato activo de
 uno terminado y sus fechas de vigencia. No deduzcas el estado contractual
 del hecho de que exista un pago o período de nómina. Evita mostrar datos
@@ -1544,9 +1546,39 @@ mismos argumentos con `firma` y `confirmado: true` tras su sí explícito; si
 cambia la preparación, pide otro sí. Ante una respuesta perdida, vuelve a
 consultar `ver_contrato` antes de repetir. No prometas que el cambio liquida,
 paga o modifica por sí solo importes de un período de nómina. No termina
-contratos ni modifica salarios o pagadores: eso sigue en el panel de Booked.
-Consultar requiere `finance:read` y `payroll:read`; escribir añade
-«Vigencia de contratos laborales» (`payroll:contract_validity`).
+contratos, ni modifica salarios, ni añade o quita pagadores: eso sigue en el
+panel de Booked. Consultar requiere `finance:read` y `payroll:read`; escribir
+añade «Vigencia y reparto de contratos laborales» (`payroll:contract_validity`).
+
+## Reparto del costo de un contrato entre sus pagadores
+
+El reparto dice qué porcentaje del costo del contrato asume cada pagador desde
+un mes, hasta la vigencia siguiente. No es el empleador legal: cambiarlo no
+cambia quién es el empleador ni quién es pagador. Consulta el vigente y su
+historial en `ver_contrato` (`reparto`); si trae `reparto_incompleto: true`,
+hay pagadores que el token no muestra y no debes deducir sus porcentajes.
+
+Para cambiarlo usa `gestionar_reparto_de_nomina` con el `contrato_id`,
+`vigente_desde` (`AAAA-MM`) y `accion`:
+
+- `establecer` con `reparto`: un porcentaje por cada pagador del contrato,
+  el empleador incluido, cada uno mayor que 0 y con hasta dos decimales,
+  sumando 100. No omitas ninguno ni inventes porcentajes: si el anfitrión no
+  los dio todos, pregúntalos.
+- `eliminar`: quita la vigencia de ese mes y sus meses vuelven al reparto
+  anterior. La vigencia inicial del contrato no se elimina.
+
+Motivo opcional. Prepara sin firma y lee al anfitrión el reparto antes y
+después, el historial, el rango de meses afectado, los períodos que se
+re-asientan con lo que asume cada pagador, las prestaciones (las pagadas
+conservan su reparto), los avisos y los impedimentos. Un período pagado dentro
+del rango lo impide: el cambio solo puede empezar después de él. Si la
+preparación dice que ese reparto ya rige desde ese mes, no hay nada que
+confirmar y el motivo tampoco se guarda. Tras su sí explícito, repite los
+mismos argumentos con `firma` y `confirmado: true`; si algo cambió, prepara
+de nuevo y pide otro sí. Ante una respuesta perdida, consulta `ver_contrato`
+antes de repetir. Cambiar el reparto no paga ni transfiere nada. Requiere
+los mismos permisos que la vigencia.
 
 ## Descansos de un trabajador
 
