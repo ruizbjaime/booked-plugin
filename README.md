@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —163 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —164 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -156,7 +156,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    La corrección de comisión e IVA individual requiere el [PR #1016](https://github.com/ruizbjaime/booked/pull/1016): comprueba que `preparar_edicion_de_reserva` anuncia ambos porcentajes y que `ver_reserva` permite consultar el desglose guardado.
    Para la cobertura operativa del anfitrión, verifica también las catorce
    herramientas de la sección «Cobertura operativa del anfitrión».
-   `tools/list` debe devolver las 163 herramientas en una sola página. Actualizar solo el plugin no
+   El reparto del costo de un contrato entre sus pagadores requiere el [PR #1023](https://github.com/ruizbjaime/booked/pull/1023): comprueba que `gestionar_reparto_de_nomina` existe y que `ver_contrato` devuelve `reparto`.
+   `tools/list` debe devolver las 164 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -549,7 +550,8 @@ amplía las autorizaciones vigentes.
 | --- | --- | --- |
 | Cobrar comisiones de reservas comisionadas | `comisiones_de_reservas_comisionadas`, `preparar_gestion_de_comision_comisionada` y `gestionar_comision_comisionada` | Pendientes por vencimiento (salida) y cobros por fecha efectiva. Registra, corrige o anula el cobro ya realizado, sin modificar la comisión pactada ni transferir dinero. |
 | Gestionar trabajadores ocasionales | `trabajadores_ocasionales`, `gestionar_trabajador_ocasional` | Consulta fichas de todo el anfitrión e historial o saldos por propiedades autorizadas; crea, edita (también activa o desactiva) o elimina fichas, conservando su historial. El trabajo y su pago se registran por separado mediante `gestionar_gasto` y `gestionar_pago_de_gasto`. |
-| Renovar un contrato de nómina | `ver_contrato`, `gestionar_vigencia_de_contrato` | Renueva un contrato fijo activo o lo convierte a indefinido. Terminar contratos, modificar salarios o pagadores requiere el panel. |
+| Renovar un contrato de nómina | `ver_contrato`, `gestionar_vigencia_de_contrato` | Renueva un contrato fijo activo o lo convierte a indefinido. Terminar contratos, modificar salarios o añadir y quitar pagadores requiere el panel. |
+| Cambiar el reparto de un contrato entre sus pagadores | `ver_contrato`, `gestionar_reparto_de_nomina` | Fija desde un mes el porcentaje del costo que asume cada pagador del contrato, o elimina la vigencia de ese mes. Re-asienta los períodos calculados del rango; un período pagado lo impide y las prestaciones pagadas conservan su reparto. No cambia el empleador legal ni quién es pagador. |
 | TRA | `detalle_tra_sire`, `preparar_registros_tra_sire`, `completar_registro_tra_sire`, `enviar_tra`, `conciliar_tra` | Crea borradores y completa registros; encola el envío al MinCIT y concilia solo tras comprobar externamente un resultado ambiguo. Nunca reenvía a ciegas. |
 | SIRE | `detalle_tra_sire`, `preparar_registros_tra_sire`, `completar_registro_tra_sire`, `exportar_sire`, `marcar_reporte_sire` | Crea borradores y completa registros, exporta el TXT para carga manual y marca el reporte solo después de que el anfitrión confirme la carga. Exportar no equivale a reportar. |
 
@@ -569,7 +571,7 @@ Selecciona exclusivamente los permisos necesarios para cada flujo:
 | --- | --- | --- |
 | Comisiones de reservas comisionadas | `brokered:read`, `finance:read` | `brokered:commission_payments` |
 | Trabajadores ocasionales | `occasional_workers:read`; historial y pendientes añaden `finance:read`, `properties:read` | `occasional_workers:manage` para fichas, `finance:expenses` o `finance:expense_payments` para sus gastos y pagos (con las lecturas económicas y de propiedades) |
-| Vigencia de contratos | `finance:read`, `payroll:read` | `payroll:contract_validity` |
+| Vigencia y reparto de contratos | `finance:read`, `payroll:read` | `payroll:contract_validity` |
 | TRA | `compliance:read` | `compliance:capture`, `tra:submit`, `tra:reconcile`, según la acción |
 | SIRE | `compliance:read` | `compliance:capture`, `sire:export`, `sire:report`, según la acción |
 

@@ -41,8 +41,8 @@
   «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
   su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
   Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
-  renovarlo o convertirlo añade «Vigencia de contratos laborales»
-  (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
+  renovarlo, convertirlo o cambiar el reparto de su costo entre pagadores añade
+  «Vigencia y reparto de contratos laborales» (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
   ocasionales» (`occasional_workers:read`), y escribirlas añade «Gestionar
   trabajadores ocasionales» (`occasional_workers:manage`); su historial y
   pendientes requieren además «Importes y pagos» y «Propiedades y canales».

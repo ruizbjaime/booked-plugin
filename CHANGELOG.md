@@ -3,6 +3,20 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.37.0 — 2026-12-01
+
+- Documenta el reparto del costo de un contrato entre sus pagadores por
+  vigencias mensuales: `ver_contrato` devuelve `reparto` (vigente e historial)
+  y `gestionar_reparto_de_nomina` establece o elimina, tras preparar y
+  confirmar, la vigencia de un mes. Re-asienta los períodos calculados del
+  rango; un período pagado lo impide y las prestaciones pagadas conservan su
+  reparto. No cambia el empleador legal ni quién es pagador.
+- Inventario de 164 herramientas (91 de lectura y 73 de escritura). Requiere
+  el backend del PR #1023. Usa el permiso existente
+  `payroll:contract_validity`, ahora «Vigencia y reparto de contratos
+  laborales»: un token o consentimiento que ya lo tenía no necesita
+  reconectar.
+
 ## 0.36.0 — 2026-11-30
 
 - Documenta cinco flujos nuevos: cobro de comisiones de reservas comisionadas,
