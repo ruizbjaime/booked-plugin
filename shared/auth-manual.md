@@ -30,6 +30,9 @@
   acompañantes» (`guests:write`), «Propiedades» y «Reservas»; «Registrar
   descansos» (`payroll:rest_days`, también para conceder compensatorios),
   «Importes y pagos» y «Nómina por trabajador».
+  «Editar reservas» para extender con precio acordado o gestionar cargos y
+  descuentos manuales requiere además «Propiedades», «Reservas» e «Importes
+  y pagos».
   «Retener o devolver pagos de cancelaciones» (`bookings:settle_cancellation`)
   requiere «Propiedades», «Reservas» e «Importes y pagos».
   «Crear reservas comisionadas» (`brokered:create`) requiere «Reservas

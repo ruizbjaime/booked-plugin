@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —164 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —166 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -157,7 +157,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    Para la cobertura operativa del anfitrión, verifica también las catorce
    herramientas de la sección «Cobertura operativa del anfitrión».
    El reparto del costo de un contrato entre sus pagadores requiere el [PR #1023](https://github.com/ruizbjaime/booked/pull/1023): comprueba que `gestionar_reparto_de_nomina` existe y que `ver_contrato` devuelve `reparto`.
-   `tools/list` debe devolver las 164 herramientas en una sola página. Actualizar solo el plugin no
+   El precio acordado y los ajustes manuales requieren el [PR #1026](https://github.com/ruizbjaime/booked/pull/1026): comprueba que existen `preparar_gestion_de_ajustes_de_reserva` y `gestionar_ajustes_de_reserva`, que `preparar_edicion_de_reserva` acepta `precio_acordado` y `ajustes`, y que el desglose de `ver_reserva` trae `origen` y `ajuste_id`.
+   `tools/list` debe devolver las 166 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -404,7 +405,7 @@ vuelve a autorizar OAuth con «Retener o devolver pagos de cancelaciones»
 
 ## Editar, cambiar de estado y cobrar reservas
 
-Seis flujos escriben sobre una reserva existente, cada uno con preparación,
+Siete flujos escriben sobre una reserva existente, cada uno con preparación,
 resumen, firma de un solo uso (treinta minutos) y el sí explícito del
 anfitrión; si la reserva cambió desde la preparación, no guardan nada:
 
@@ -435,6 +436,30 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   conjuntos, ventas por agente comisionista ni reservas de anfitrión externo.
   Si se pierde la respuesta, consulta `detalle.comision_plataforma` en
   `ver_reserva`. No añade herramientas a `tools/list`.
+
+  **Extensión con precio acordado:** para alargar una reserva individual
+  (noches antes de la llegada o después de la salida) a un precio pactado,
+  prepara con las fechas nuevas y `precio_acordado` (`motivo` y un
+  `precio_por_noche_centavos` común o `noches` con el precio de cada una).
+  Las noches, cargos y descuentos que ya tenía conservan su importe; las
+  nuevas se guardan al precio pactado con la tarifa del día como
+  referencia. Por ejemplo, 3 noches por 1.500.000 COP ya pagadas más una
+  acordada a 420.000 quedan en 4 noches, total 1.920.000 y saldo 420.000.
+  No acorta, no mueve, no cambia la ocupación ni se combina con `precio`; un
+  recálculo posterior descarta los precios acordados con aviso previo. La
+  misma preparación acepta `ajustes` (cargos y descuentos manuales) junto a
+  un cambio de estancia, guardados en una sola operación. El resumen trae
+  `economia` con antes y después: total, pagado, pendiente, comisiones,
+  reparto, desglose y plazos. Requiere `finance:read`.
+- **Cargos y descuentos manuales**
+  (`preparar_gestion_de_ajustes_de_reserva` → `gestionar_ajustes_de_reserva`):
+  crea, edita o elimina hasta diez cargos o descuentos manuales de una
+  reserva individual de cualquier canal, también sincronizada; los
+  descuentos son fijos o porcentuales y descuentan del total
+  (`plataforma`) o solo del payout (`anfitrion`). Edita o elimina por el
+  `ajuste_id` del desglose de `ver_reserva`; las noches y los cargos del
+  catálogo no se tocan. Todo o nada, con antes y después económico. No
+  aplica a cabañas de un conjunto ni a reservas de anfitrión externo.
 - **Cambiar el estado** (`preparar_cambio_de_estado_de_reserva` →
   `cambiar_estado_de_reserva`): confirmar, volver a pendiente, no-show,
   reconfirmar, reactivar o reabrir, en cualquier canal. Cancelar sigue siendo
@@ -650,12 +675,14 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Noventa y una herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Noventa y dos herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el
 [PR #889](https://github.com/ruizbjaime/booked/pull/889) de Booked. `ver_reserva` trae además `detalle` (fechas,
-cancelación, edades, pagos, devoluciones, recibos y su conjunto) y
+cancelación, edades, pagos, devoluciones, recibos y su conjunto), y con
+`finance:read` cada línea del desglose dice su `origen` (tarifa, acordado,
+catálogo o manual), si es `editable` y su `ajuste_id`; y
 `ver_propiedad`, `descripcion` (tipo, zona, amenidades, habitaciones y baños).
 
 `ver_contactos` consulta la libreta del anfitrión con `contacts:read`: devuelve
@@ -698,7 +725,8 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `eliminar_reserva` | Eliminar reservas | Archiva una reserva ya cancelada y sin retención. |
 | `registrar_retencion_o_devolucion` | Retener o devolver pagos de cancelaciones (`bookings:settle_cancellation`) | Registra, tras preparar y confirmar, si el anfitrión retiene o devuelve lo cobrado de una reserva cancelada o no presentada, o el neto que liquidó el canal; en un conjunto cancelado, retiene todo lo retenible de sus cabañas; no transfiere dinero. |
 | `convertir_bloqueo_en_reserva` | Convertir bloqueos en reservas | Convierte en reserva un bloqueo importado de Airbnb, Booking.com o VRBO. |
-| `editar_reserva` | Editar reservas (`bookings:update`) | Cambia fechas, ocupación, mascotas, método de pago o responsable de una reserva no importada de Directo o del sitio público, o las notas de una de cualquier canal, tras preparar y confirmar; re-precia con la configuración de hoy o, si los precios cambiaron y no se mueven las fechas, según elija el anfitrión entre recalcular y mantener. Corrige también la comisión e IVA de una reserva individual (requiere `finance:read`), incluso histórica o importada, sin cambiar el precio del huésped. |
+| `editar_reserva` | Editar reservas (`bookings:update`) | Cambia fechas, ocupación, mascotas, método de pago o responsable de una reserva no importada de Directo o del sitio público, o las notas de una de cualquier canal, tras preparar y confirmar; re-precia con la configuración de hoy o, si los precios cambiaron y no se mueven las fechas, según elija el anfitrión entre recalcular y mantener. Corrige también la comisión e IVA de una reserva individual (requiere `finance:read`), incluso histórica o importada, sin cambiar el precio del huésped. Extiende una reserva individual con precio acordado y guarda, junto a un cambio de estancia, cargos y descuentos manuales en una sola operación (requiere `finance:read`). |
+| `gestionar_ajustes_de_reserva` | Editar reservas (`bookings:update`) | Crea, edita o elimina hasta diez cargos o descuentos manuales, fijos o porcentuales, de una reserva individual de cualquier canal tras preparar y confirmar, todo o nada; no registra pagos ni avisa al huésped. |
 | `marcar_cambio_revisado` | Editar reservas (`bookings:update`) | Cierra un aviso de `cambios_por_revisar` tras confirmación explícita; no aplica ni deshace el cambio. |
 | `cambiar_estado_de_reserva` | Cambiar el estado de reservas (`bookings:transition`) | Confirma, devuelve a pendiente, marca no-show, reconfirma, reactiva o reabre una reserva de cualquier canal tras preparar y confirmar; no cancela ni hace check-in o salida. |
 | `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked tras preparar y confirmar; no mueve dinero. |
@@ -771,7 +799,8 @@ Las reservas se preparan antes con una herramienta que no escribe
 `preparar_anulacion_de_pago`, `preparar_reserva_de_conjunto`,
 `preparar_edicion_de_conjunto`, `preparar_cambio_de_estado_de_conjunto`,
 `preparar_pago_de_conjunto`, `preparar_adicion_de_cabana_a_conjunto`,
-`preparar_conversion_de_solicitud`, `preparar_cambio_de_plazos_de_pago`, `preparar_acompanantes_de_reserva`): devuelve un resumen y una firma de un solo
+`preparar_conversion_de_solicitud`, `preparar_cambio_de_plazos_de_pago`, `preparar_acompanantes_de_reserva`,
+`preparar_gestion_de_ajustes_de_reserva`): devuelve un resumen y una firma de un solo
 uso, válida hasta treinta minutos, y el agente solo ejecuta tras leer el resumen
 y recibir el sí explícito del anfitrión. Cancelar y archivar una reserva son
 acciones separadas, cada una con su propia preparación y confirmación.
@@ -805,7 +834,8 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `cancelar_reserva`, `eliminar_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `registrar_retencion_o_devolucion` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`); en un conjunto, además «Reservas de conjunto» (`groups:manage`). |
 | `convertir_bloqueo_en_reserva` | «Bloqueos» (`blocks:read`) y «Cotizar estancias» (`pricing:read`). |
-| `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`); para corregir comisión con `editar_reserva`, también «Importes y pagos» (`finance:read`). |
+| `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`); para corregir comisión, extender con precio acordado o enviar `ajustes` con `editar_reserva`, también «Importes y pagos» (`finance:read`). |
+| `gestionar_ajustes_de_reserva` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
 | `registrar_pago_de_reserva`, `anular_pago`, `cambiar_plazos_de_pago` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
 | `agregar_acompanantes_a_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `crear_reserva_de_conjunto`, `editar_conjunto`, `cambiar_estado_de_conjunto` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y «Cotizar estancias» (`pricing:read`). |

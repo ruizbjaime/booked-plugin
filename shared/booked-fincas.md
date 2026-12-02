@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -1116,7 +1116,16 @@ está anulado: para mostrarlo, da esa `url` y no armes otra. Sin «Nombre del
 huésped» no vienen acompañantes ni notas; sin «Importes y pagos», ni pagos ni
 desglose. Ausente no es vacío.
 
-Las seis escrituras siguen el mismo patrón: preparar con **solo lo que el anfitrión
+Cada línea del desglose trae su `origen`: `tarifa` (noche al precio de la
+tarifa), `acordado` (noche a un precio pactado con el anfitrión, con su
+`motivo` y la `tarifa_referencia` de ese momento, nula si no había tarifa),
+`catalogo` (cargo o descuento de la configuración de la propiedad) o
+`manual` (cargo o descuento que alguien añadió). Solo las manuales traen
+`editable: true` y un `ajuste_id`; un descuento manual trae además su
+`destinatario` y, si es porcentual, el `porcentaje`. Las noches importadas
+sin detalle aparecen como `manual` pero no son editables.
+
+Las siete escrituras siguen el mismo patrón: preparar con **solo lo que el anfitrión
 pidió**, preguntar lo que devuelva `faltan`, contarle los `impedimentos`, leer
 resumen, avisos y consecuencias, esperar el sí y confirmar con la `firma` y
 `confirmado: true`. Si responden que la reserva cambió desde la preparación,
@@ -1141,6 +1150,54 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   `detalle` de `ver_reserva` y en `antes` y `despues` de la preparación: el
   grupo puede mantenerse o bajar, nunca superarlo. Editar una reserva no
   concede cupo; se acuerda al cotizar.
+
+  **Extender la estancia con precio acordado.** Cuando el anfitrión pactó
+  con el huésped un precio para las noches que añade, prepara la edición
+  con las fechas nuevas y `precio_acordado`: el `motivo` (de 5 a 500
+  caracteres, en palabras del anfitrión) y, o bien
+  `precio_por_noche_centavos` (un mismo precio para todas las noches
+  nuevas), o bien `noches`, una entrada por noche añadida con `fecha` y
+  `precio_centavos`. El precio lo dice él; nunca lo deduzcas de la tarifa.
+  - Las noches que ya tenía la reserva, sus cargos y sus descuentos
+    conservan el importe guardado: no se re-precia nada. Solo se suman las
+    noches nuevas al precio pactado; la tarifa del día queda como referencia,
+    no como cobro. Las tarifas de la propiedad y las demás reservas no
+    cambian.
+  - Vale solo para **alargar**: noches antes de la llegada, después de la
+    salida o ambas, en una reserva individual. No sirve para acortar, mover
+    ni cambiar huéspedes o mascotas en la misma edición, ni se combina con
+    `precio` (recalcular o mantener). Requiere «Importes y pagos»
+    (`finance:read`) y aplica a las mismas reservas que cualquier cambio de
+    fechas: Directo o el sitio público, no importadas. Hasta 60 noches
+    nuevas; un precio 0 se admite si el anfitrión lo dice.
+  - Lee `resumen.economia`: `antes` y `despues` con el total, lo pagado, lo
+    pendiente, las comisiones, el reparto, el `desglose` y los `plazos`, y
+    los `avisos`. Pueden decir que los cargos por noche del catálogo
+    (huésped extra, mascota) no se amplían a las noches nuevas —si el
+    anfitrión los cobra, añádelos como cargo manual en `ajustes`—, que los
+    descuentos conservan su importe, que se reemplaza un total declarado,
+    que se anula un recibo ya emitido o que queda saldo vencido. Léeselos.
+  - Ejemplo: 3 noches por 1.500.000 COP ya pagadas, más una noche acordada
+    a 420.000 (tarifa del día 850.000), quedan en 4 noches, total
+    1.920.000, pagado 1.500.000 y saldo 420.000.
+  - Si una noche nueva está ocupada, la preparación lo rechaza. Si un
+    descuento existente absorbería el precio acordado, también: el
+    anfitrión edita antes ese descuento.
+  - Después, cualquier edición que **recalcule** la estancia descarta los
+    precios acordados y vuelve a la tarifa; la preparación lo anuncia en
+    `avisos` antes de firmar, y si es una elección de `precio`, la pregunta
+    lo dice. Repíteselo al anfitrión.
+
+  **Ajustes junto a la estancia.** La misma preparación acepta `ajustes`
+  (la lista de la sección «Cargos y descuentos manuales», más abajo) cuando
+  la edición también cambia la estancia: todo se guarda en una sola
+  operación y el total nunca pasa por una cifra intermedia. Requiere
+  «Importes y pagos» y reserva individual. Ajustes sin cambio de estancia
+  van por `preparar_gestion_de_ajustes_de_reserva`. Si `faltan` pide
+  `precio`, la preparación aún no proyecta los ajustes: sus cifras son
+  solo las de la tarifa de hoy y no hay firma; con la respuesta del
+  anfitrión, prepara otra vez con lo mismo y `precio`, y lee entonces el
+  resumen completo.
 
   **Corregir la comisión de plataforma e IVA de una reserva individual.**
   Usa las mismas dos herramientas, también en reservas de Booking, Airbnb,
@@ -1210,6 +1267,31 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
     de nuevo **sin** `precio`. Si `faltan` vuelve a pedirlo, repite al anfitrión
     la pregunta con las cifras nuevas; si no, lee el resumen nuevo y espera
     el sí.
+- **Cargos y descuentos manuales** (`preparar_gestion_de_ajustes_de_reserva`
+  → `gestionar_ajustes_de_reserva`): crea, edita o elimina hasta diez
+  ajustes de una reserva individual de **cualquier canal**, también
+  sincronizada con Booking o Airbnb o importada, porque no toca fechas.
+  `ajustes` es una lista; cada elemento lleva `accion`:
+  - `crear`: `tipo` (`cargo` o `descuento`), `concepto` (hasta 255
+    caracteres) y `monto_centavos`; un descuento puede ser porcentual con
+    `porcentaje` (0 a 100) en lugar del monto, y lleva `destinatario`:
+    `plataforma` (descuenta del total que paga el huésped, la opción por
+    omisión) o `anfitrion` (solo del payout del anfitrión). Sin `ajuste_id`.
+  - `editar`: `ajuste_id` y **solo lo que cambia**. El tipo no cambia. Un
+    descuento porcentual conserva su importe guardado si solo cambian el
+    concepto o el destinatario; cambiar el `porcentaje` lo recalcula sobre
+    la base de hoy.
+  - `eliminar`: solo `ajuste_id`.
+
+  Los `ajuste_id` salen del desglose de `ver_reserva` (líneas con
+  `editable: true`); las noches y los cargos del catálogo no se editan
+  aquí. No aplica a cabañas de un conjunto ni a reservas de anfitrión
+  externo: se gestionan en Booked. Lee `resumen.operaciones` (cada ajuste
+  con su importe antes y después), `resumen.economia` (antes y después del
+  total, lo pagado, lo pendiente, las comisiones y los plazos) y los
+  `avisos`. Todo o nada: si responde que cambió, no guardó nada. No
+  registra pagos ni avisa al huésped; si el total sube en una reserva ya
+  pagada, el recibo se anula y queda saldo pendiente, como dirá el aviso.
 - **Cambiar el estado** (`preparar_cambio_de_estado_de_reserva` →
   `cambiar_estado_de_reserva`): sin `accion` devuelve `acciones_posibles`
   —confirmar, volver a pendiente, no-show, reconfirmar, reactivar (re-precia
@@ -1275,7 +1357,11 @@ Todas requieren «Propiedades» (`properties:read`) y «Reservas»
 «Agregar acompañantes» (`guests:write`). Mover los plazos usa «Registrar
 pagos», y en un conjunto, además, «Reservas de conjunto» (`groups:manage`).
 Los de pagos y plazos exigen además «Importes y pagos» (`finance:read`), y sin
-él la edición no muestra el total.
+él la edición no muestra el total. Los cargos y descuentos manuales, y el
+precio acordado o los ajustes dentro de una edición, también exigen
+«Importes y pagos» para preparar y «Editar reservas» para confirmar; sin
+«Editar reservas» se prepara y se lee, pero no se firma. Sin «Importes y
+pagos» no viene ningún importe, id ni motivo de un ajuste.
 
 ## Conjuntos
 
