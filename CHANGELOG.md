@@ -3,6 +3,25 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.38.0 — 2026-12-02
+
+- Documenta la extensión de estancias con precio acordado:
+  `preparar_edicion_de_reserva` acepta `precio_acordado` (motivo y un precio
+  común o uno por noche) para alargar una reserva individual conservando los
+  importes ya guardados, y `ajustes` (cargos y descuentos manuales) junto a un
+  cambio de estancia, todo en una sola operación. El resumen trae `economia`
+  con el antes y el después: total, pagado, pendiente, comisiones, reparto,
+  desglose y plazos.
+- Documenta las herramientas nuevas `preparar_gestion_de_ajustes_de_reserva`
+  y `gestionar_ajustes_de_reserva`: crean, editan o eliminan hasta diez cargos
+  o descuentos manuales, fijos o porcentuales, de una reserva individual de
+  cualquier canal, tras preparar y confirmar. `ver_reserva` dice ahora el
+  `origen` de cada línea del desglose, si es `editable` y su `ajuste_id`.
+- Inventario de 166 herramientas (92 de lectura y 74 de escritura). Requiere
+  el backend del PR #1026. No hay permisos nuevos: usa «Editar reservas»
+  (`bookings:update`) con «Importes y pagos» (`finance:read`); un token o
+  consentimiento que ya los tenía no necesita reconectar.
+
 ## 0.37.0 — 2026-12-01
 
 - Documenta el reparto del costo de un contrato entre sus pagadores por
