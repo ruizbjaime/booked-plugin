@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —166 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —168 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -158,7 +158,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    herramientas de la sección «Cobertura operativa del anfitrión».
    El reparto del costo de un contrato entre sus pagadores requiere el [PR #1023](https://github.com/ruizbjaime/booked/pull/1023): comprueba que `gestionar_reparto_de_nomina` existe y que `ver_contrato` devuelve `reparto`.
    El precio acordado y los ajustes manuales requieren el [PR #1026](https://github.com/ruizbjaime/booked/pull/1026): comprueba que existen `preparar_gestion_de_ajustes_de_reserva` y `gestionar_ajustes_de_reserva`, que `preparar_edicion_de_reserva` acepta `precio_acordado` y `ajustes`, y que el desglose de `ver_reserva` trae `origen` y `ajuste_id`.
-   `tools/list` debe devolver las 166 herramientas en una sola página. Actualizar solo el plugin no
+   El medio de pago real de cada pago requiere el [PR #1031](https://github.com/ruizbjaime/booked/pull/1031): comprueba que existen `preparar_correccion_de_medio_de_pago` y `corregir_medio_de_pago`, que `preparar_pago_de_reserva` y `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y `referencia`, y que los pagos de `ver_reserva` traen `medio`, `medio_origen` y `medio_corregido`.
+   `tools/list` debe devolver las 168 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -469,6 +470,11 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   reserva de cualquier canal con compromiso de pago en Booked, por segmento
   (depósito, saldo o total), con su recibo cuando el segmento queda pagado. Si
   se pierde la respuesta, se recupera preparando con el mismo `operacion_id`.
+  El anfitrión dice con qué medio le pagaron: `metodo_pago_id` (del catálogo
+  `metodos_de_pago` de la preparación) y, opcionales, `procesador` y
+  `referencia`. Si no lo sabe, se omite: el pago queda sin medio declarado,
+  la preparación lo avisa y las lecturas muestran el previsto de la reserva
+  como «previsto, sin verificar». El medio previsto de la reserva no cambia.
 - **Mover los plazos de pago** (`preparar_cambio_de_plazos_de_pago` →
   `cambiar_plazos_de_pago`): las fechas límite del anticipo, el saldo o el
   pago total de una reserva de cualquier canal o de un conjunto entero; deja
@@ -480,6 +486,21 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
 - **Anular un pago o una devolución** (`preparar_anulacion_de_pago` →
   `anular_pago`): deshace, con motivo, un registro hecho por error y anula o
   reemite su recibo.
+- **Corregir el medio de un pago** (`preparar_correccion_de_medio_de_pago` →
+  `corregir_medio_de_pago`): cambia, con motivo y auditoría, el medio real,
+  el procesador y la referencia de un pago de una reserva (`reserva_id`) o
+  de un conjunto (`conjunto_id`), sin tocar monto, fecha, estado ni medio
+  previsto. Se envían los valores finales: un procesador o una referencia
+  omitidos se borran. Si cambia lo impreso (medio o procesador), el recibo
+  vigente del segmento se anula y se reemite con otro número; la referencia
+  no se imprime. Vale en reservas canceladas o no presentadas y en pagos
+  anulados por una devolución, no en uno anulado por el anfitrión. Ante una
+  respuesta perdida, consulta `ver_reserva` o `ver_reserva_de_conjunto`.
+
+`ver_reserva` y `ver_reserva_de_conjunto` dan en cada pago `medio`,
+`medio_id`, `medio_origen` (`registrado` o `previsto_sin_verificar`),
+`procesador`, `referencia` y `medio_corregido`; cada recibo congela su
+desglose por medio (`medio` y, si lo pagaron varios, `medios`).
 
 `cambios_por_revisar` lista los avisos que dejó la sincronización de
 calendarios —fechas aplicadas o diferidas, cancelaciones, pagos por
@@ -488,11 +509,12 @@ sin aplicar ni deshacer nada. Ninguno de estos flujos mueve dinero.
 
 Emite un token aparte o vuelve a autorizar OAuth con «Editar reservas»
 (`bookings:update`), «Cambiar el estado de reservas» (`bookings:transition`),
-«Registrar pagos» (`bookings:register_payment`, también para los plazos),
+«Registrar pagos» (`bookings:register_payment`, también para los plazos y
+para corregir el medio de un pago),
 «Anular pagos» (`bookings:void_payment`) o «Agregar acompañantes»
-(`guests:write`), con «Propiedades» y «Reservas»; los de pagos y plazos
-exigen además «Importes y pagos», y los plazos de un conjunto, «Reservas de
-conjunto».
+(`guests:write`), con «Propiedades» y «Reservas»; los de pagos, su medio y
+plazos exigen además «Importes y pagos», y los plazos o el medio de un pago
+de un conjunto, «Reservas de conjunto».
 
 ## Conjuntos
 
@@ -629,7 +651,7 @@ y resultados sin paginar reservas ni sumar a mano:
 | `embudo_de_ventas` | Solicitudes → cotizaciones → reservas | «Cotizaciones» (`quotations:read`) |
 | `posibles_duplicados` | Contactos de la libreta que podrían ser la misma persona; se fusionan en el panel | «Consultar contactos» (`contacts:read`); documento y notas, además `guests:read` |
 | `estado_de_resultados` | Lo que dejó una propiedad o el conjunto, en devengo | «Importes y pagos» (`finance:read`) |
-| `flujo_de_caja` | Lo que entró y salió de la parte del anfitrión, por fecha de pago, con los payouts de plataforma el día del check-in | Igual |
+| `flujo_de_caja` | Lo que entró y salió de la parte del anfitrión, por fecha de pago, con los payouts de plataforma el día del check-in; por medio de pago, el real de cada pago o, sin declarar, el previsto | Igual |
 | `obligaciones_por_pagar` | Lo que debe el anfitrión: gastos, nómina y comisiones | Igual |
 | `ingresos_comprometidos` | Lo ya vendido por mes y el ritmo frente al año pasado | Igual |
 | `comparativo_interanual` | Ingresos, ocupación y ADR por año | Igual |
@@ -675,7 +697,7 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Noventa y dos herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Noventa y tres herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el
@@ -729,10 +751,11 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `gestionar_ajustes_de_reserva` | Editar reservas (`bookings:update`) | Crea, edita o elimina hasta diez cargos o descuentos manuales, fijos o porcentuales, de una reserva individual de cualquier canal tras preparar y confirmar, todo o nada; no registra pagos ni avisa al huésped. |
 | `marcar_cambio_revisado` | Editar reservas (`bookings:update`) | Cierra un aviso de `cambios_por_revisar` tras confirmación explícita; no aplica ni deshace el cambio. |
 | `cambiar_estado_de_reserva` | Cambiar el estado de reservas (`bookings:transition`) | Confirma, devuelve a pendiente, marca no-show, reconfirma, reactiva o reabre una reserva de cualquier canal tras preparar y confirmar; no cancela ni hace check-in o salida. |
-| `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked tras preparar y confirmar; no mueve dinero. |
+| `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked, con su medio real si el anfitrión lo conoce, tras preparar y confirmar; no mueve dinero. |
 | `cambiar_plazos_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Mueve las fechas límite de pago de una reserva o un conjunto tras preparar y confirmar, dejando la anterior en el historial; no registra pagos ni avisa al huésped. |
 | `agregar_acompanantes_a_reserva` | Agregar acompañantes (`guests:write`) | Agrega acompañantes con su documento a una reserva, todos o ninguno, tras preparar y confirmar; los crea en la libreta y los precarga en la autogestión, sin avisar al huésped ni cambiar el precio. |
 | `anular_pago` | Anular pagos (`bookings:void_payment`) | Anula, con motivo y tras preparar y confirmar, un pago o una devolución registrados por error y su recibo; no mueve dinero. |
+| `corregir_medio_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Corrige, con motivo y auditoría y tras preparar y confirmar, el medio real, el procesador y la referencia de un pago de reserva o de conjunto; no cambia monto, fecha ni medio previsto y reemite el recibo solo si cambia lo impreso. |
 | `crear_reserva_de_conjunto` | Reservas de conjunto (`groups:manage`) | Crea una reserva pendiente por cabaña de un conjunto, todas o ninguna, tras preparar y confirmar; no registra pagos. |
 | `editar_conjunto` | Reservas de conjunto (`groups:manage`) | Mueve las fechas o cambia la ocupación de todas las cabañas de una estancia de conjunto a la vez, re-preciando cada una —o manteniendo el precio de las que el anfitrión elija mantener—, tras preparar y confirmar; no mueve fechas con una cabaña en estancia o terminada. |
 | `cambiar_estado_de_conjunto` | Reservas de conjunto (`groups:manage`) | Cambia el estado de todas las cabañas de un conjunto a la vez, cancelar incluido, todo o nada, tras preparar y confirmar. |
@@ -796,7 +819,8 @@ Las reservas se preparan antes con una herramienta que no escribe
 `preparar_retencion_o_devolucion`, `preparar_conversion_de_bloqueo`,
 `preparar_conversion_de_cotizacion`, `preparar_edicion_de_reserva`,
 `preparar_cambio_de_estado_de_reserva`, `preparar_pago_de_reserva`,
-`preparar_anulacion_de_pago`, `preparar_reserva_de_conjunto`,
+`preparar_anulacion_de_pago`, `preparar_correccion_de_medio_de_pago`,
+`preparar_reserva_de_conjunto`,
 `preparar_edicion_de_conjunto`, `preparar_cambio_de_estado_de_conjunto`,
 `preparar_pago_de_conjunto`, `preparar_adicion_de_cabana_a_conjunto`,
 `preparar_conversion_de_solicitud`, `preparar_cambio_de_plazos_de_pago`, `preparar_acompanantes_de_reserva`,
@@ -805,8 +829,8 @@ uso, válida hasta treinta minutos, y el agente solo ejecuta tras leer el resume
 y recibir el sí explícito del anfitrión. Cancelar y archivar una reserva son
 acciones separadas, cada una con su propia preparación y confirmación.
 Ninguna escritura mueve dinero: crear no registra pagos, cancelar o archivar
-no reembolsa, y registrar o anular un pago, o una retención o devolución, solo
-anota lo que hizo el anfitrión. `editar_bloqueo`, `eliminar_bloqueo`,
+no reembolsa, y registrar o anular un pago, corregir su medio, o una retención
+o devolución, solo anota lo que hizo el anfitrión. `editar_bloqueo`, `eliminar_bloqueo`,
 `descartar_solicitud` y todas las escrituras de nómina, de
 `marcar_dia_de_descanso` a `gestionar_cesantias`, se preparan con la misma
 herramienta: la primera llamada, sin firma, devuelve el resumen y la firma, y
@@ -836,7 +860,7 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `convertir_bloqueo_en_reserva` | «Bloqueos» (`blocks:read`) y «Cotizar estancias» (`pricing:read`). |
 | `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`); para corregir comisión, extender con precio acordado o enviar `ajustes` con `editar_reserva`, también «Importes y pagos» (`finance:read`). |
 | `gestionar_ajustes_de_reserva` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
-| `registrar_pago_de_reserva`, `anular_pago`, `cambiar_plazos_de_pago` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
+| `registrar_pago_de_reserva`, `anular_pago`, `cambiar_plazos_de_pago`, `corregir_medio_de_pago` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
 | `agregar_acompanantes_a_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `crear_reserva_de_conjunto`, `editar_conjunto`, `cambiar_estado_de_conjunto` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y «Cotizar estancias» (`pricing:read`). |
 | `registrar_pago_de_conjunto` | Las tres anteriores e «Importes y pagos» (`finance:read`). |
