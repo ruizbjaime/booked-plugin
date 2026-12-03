@@ -3,7 +3,7 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
-## Sin publicar
+## 0.39.0 — 2026-12-02
 
 - Documenta el medio de pago real de cada pago: `preparar_pago_de_reserva` y
   `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y
@@ -25,11 +25,11 @@ entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
   congelado por medio; `flujo_de_caja` agrupa por el medio real y, sin
   declarar, por el previsto. Incluye un ejemplo con datos ficticios.
 - Inventario de 168 herramientas (93 de lectura y 75 de escritura). Requiere
-  el backend del [PR #1031 de Booked](https://github.com/ruizbjaime/booked/pull/1031).
+  el backend del [PR #1031 de Booked](https://github.com/ruizbjaime/booked/pull/1031), desplegado.
   No hay permisos nuevos: usa «Registrar pagos» (`bookings:register_payment`)
   con «Importes y pagos» (`finance:read`) y, en un conjunto, «Reservas de
-  conjunto» (`groups:manage`). Sin versión ni tag: los manifiestos y el
-  marketplace se actualizan al publicar.
+  conjunto» (`groups:manage`), así que no hace falta reconectar. Manifiestos
+  y marketplace en 0.39.0 con el inventario nuevo.
 
 ## 0.38.0 — 2026-12-02
 
