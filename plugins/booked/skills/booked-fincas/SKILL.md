@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra o anula pagos y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra pagos con su medio real, corrige ese medio o los anula y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -13,9 +13,9 @@ editar y eliminar bloqueos manuales, crear una
 reserva directa, comisionada o
 de conjunto, editarla, cambiar su estado, cancelar o archivar una directa,
 añadir una cabaña a un conjunto ya reservado,
-agregarle acompañantes, registrar o anular sus pagos, mover sus plazos de
-pago, registrar la retención o devolución de lo cobrado en una reserva
-cancelada o la retención de un conjunto cancelado, convertir en reserva un
+agregarle acompañantes, registrar sus pagos con el medio real, corregir ese
+medio o anularlos, mover sus plazos de pago, registrar la retención o
+devolución de lo cobrado en una reserva cancelada o la retención de un conjunto cancelado, convertir en reserva un
 bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
 enviar un borrador por correo, cambiar su estado, editarlo o convertir una
 aceptada en reserva, convertir en cotización o en reserva, o descartar, una
@@ -315,7 +315,9 @@ Al contestar:
   concilies una con otra. La caja es solo la parte del anfitrión: en una
   administrada entra su comisión, no el pago entero; el payout de una reserva
   que cobra la plataforma entra el día del check-in, nunca antes de hoy; lo del
-  propietario no entra.
+  propietario no entra. Con `agrupar_por: medio_de_pago`, cada pago cuenta en
+  su medio real y, si se guardó sin medio declarado, en el previsto de su
+  reserva: corregir un medio lo mueve de grupo sin cambiar el total.
 - **La liquidación del propietario no cuadra con el estado de resultados, y no
   es un error.** `liquidacion_del_propietario` liquida cada estancia entera en
   el mes en que empieza, para que doce extractos sumen el año; en un mes con
@@ -445,8 +447,8 @@ Actualizar el plugin no amplía los permisos de una credencial existente.
   «Registrar un pago»).
 - **Lo que venga en `impedimentos` no se arregla preguntando:** cuéntaselo.
 - **Ninguna escritura mueve dinero.** Crear no registra pagos; cancelar y
-  archivar no reembolsan. Registrar un pago, anularlo o registrar una
-  retención o devolución solo anota lo que el anfitrión hizo o decidió: no cobra ni
+  archivar no reembolsan. Registrar un pago, anularlo, corregir su medio o
+  registrar una retención o devolución solo anota lo que el anfitrión hizo o decidió: no cobra ni
   transfiere nada. Lo mismo en la nómina: registrar el pago de un período, una
   prima o unas cesantías anota lo que el anfitrión ya pagó.
 - **Un aviso con su propio `acepta_…` se acepta aparte.** El sí al resumen no
@@ -1173,6 +1175,21 @@ está anulado: para mostrarlo, da esa `url` y no armes otra. Sin «Nombre del
 huésped» no vienen acompañantes ni notas; sin «Importes y pagos», ni pagos ni
 desglose. Ausente no es vacío.
 
+Cada pago trae su medio: `medio` (nombre), `medio_id`, `medio_origen`,
+`procesador`, `referencia` y `medio_corregido`. Con `medio_origen:
+registrado`, `medio` es el medio real con que se pagó. Con
+`previsto_sin_verificar`, el pago se guardó sin medio declarado y `medio` es
+el previsto de la reserva: dilo como «previsto, sin verificar», nunca como el
+medio con que pagó. `medio_corregido: true` dice que el medio se corrigió
+después de registrarlo. El medio previsto de la reserva es otra cosa: el que
+se acordó al reservar, y ni el pago ni su corrección lo cambian. Cada recibo
+congela qué medios lo pagaron: `medio` es lo que imprime y, si lo pagaron
+varios, `medios` trae una línea por medio y procesador con su importe; un pago
+sin medio declarado se imprime con el previsto. Los recibos emitidos antes de
+existir el medio real conservan el previsto que copiaron entonces, que no
+prueba con qué se pagó. `ver_reserva_de_conjunto` da lo mismo para los pagos
+del conjunto.
+
 Cada línea del desglose trae su `origen`: `tarifa` (noche al precio de la
 tarifa), `acordado` (noche a un precio pactado con el anfitrión, con su
 `motivo` y la `tarifa_referencia` de ese momento, nula si no había tarifa),
@@ -1182,7 +1199,7 @@ tarifa), `acordado` (noche a un precio pactado con el anfitrión, con su
 `destinatario` y, si es porcentual, el `porcentaje`. Las noches importadas
 sin detalle aparecen como `manual` pero no son editables.
 
-Las siete escrituras siguen el mismo patrón: preparar con **solo lo que el anfitrión
+Las ocho escrituras siguen el mismo patrón: preparar con **solo lo que el anfitrión
 pidió**, preguntar lo que devuelva `faltan`, contarle los `impedimentos`, leer
 resumen, avisos y consecuencias, esperar el sí y confirmar con la `firma` y
 `confirmado: true`. Si responden que la reserva cambió desde la preparación,
@@ -1367,6 +1384,19 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   y lo pendiente antes y después, si se emite recibo y si la reserva pasa a
   confirmada. Una cabaña de un conjunto se cobra con
   `preparar_pago_de_conjunto`.
+  **Pregúntale con qué medio le pagaron; no supongas el previsto.** La
+  preparación devuelve `medio_previsto` y el catálogo `metodos_de_pago`
+  (`id` y `nombre`). Envía el medio real en `metodo_pago_id` y, si los da,
+  `procesador` (la pasarela o datáfono, texto libre, máximo 60) y
+  `referencia` (comprobante o número de transacción, máximo 100); ambos
+  exigen `metodo_pago_id`. Si el anfitrión no sabe el medio, omítelo: el pago
+  se guarda sin medio declarado, el aviso de la preparación lo dice y las
+  lecturas mostrarán el previsto como «sin verificar». Léele ese aviso; no
+  rellenes el previsto por tu cuenta. El resumen trae `medio`,
+  `medio_origen`, `procesador` y `referencia` tal como quedarán, y la
+  respuesta del registro los repite en `pago` y, si se emite, el `medio` del
+  `recibo`. El medio no cambia el saldo ni el total, ni el medio previsto de
+  la reserva.
 - **Pagos y respuestas perdidas.** La preparación de un pago, de reserva o de
   conjunto, devuelve un `operacion_id`; guárdalo. Si el registro falla o su
   respuesta se pierde, prepara de nuevo **con ese mismo `operacion_id`**: si
@@ -1406,19 +1436,71 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   retener el dinero restaurado de una devolución por cancelación, incluye
   `registrar_retencion: true` y las `notas_retencion` que indique. Los pagos
   de un conjunto se anulan en Booked.
+- **Corregir el medio de un pago** (`preparar_correccion_de_medio_de_pago` →
+  `corregir_medio_de_pago`): cuando un pago quedó con un medio equivocado o
+  sin medio declarado. No se anula ni se registra otra vez: eso duplicaría o
+  borraría dinero que sí entró. Prepara con `reserva_id` y el `pago_id` de
+  `ver_reserva`; en un conjunto, con `conjunto_id` y el `pago_id` del pago
+  del conjunto en `ver_reserva_de_conjunto`, nunca con el `reserva_id` de
+  una cabaña. Pide `metodo_pago_id` (de `metodos_de_pago`, que traen
+  `preparar_pago_de_reserva` o `preparar_pago_de_conjunto` sin escribir) y
+  un `motivo` del anfitrión (3 a 500 caracteres). **Envía siempre los
+  valores finales completos:** un `procesador` o una `referencia` que omitas
+  se borran, así que repite los que deban quedar. Lee `resumen.antes` y
+  `resumen.despues`, el motivo y las consecuencias, y espera el sí explícito;
+  entonces `corregir_medio_de_pago` recibe solo la `firma` y
+  `confirmado: true`. No cambia el monto, la fecha, el estado ni el medio
+  previsto de la reserva, ni toca asientos. Si cambia lo que imprime el
+  recibo vigente del segmento (medio o procesador), ese recibo se anula y se
+  emite otro con número nuevo, el mismo monto y la misma fecha de emisión
+  (`recibo_anulado_id` y `recibo_emitido_id`); la referencia no se imprime,
+  así que corregir solo la referencia no cambia el recibo y ambos vienen en
+  null. Vale en reservas canceladas o no presentadas y en pagos anulados por
+  una devolución; no en un pago anulado por el anfitrión, en reservas de
+  anfitrión externo ni en propiedades sin finanzas: es un impedimento. Si
+  pides los mismos valores que ya tiene, el impedimento dice que ya estaba
+  corregido. No hay `operacion_id`: ante una respuesta perdida, consulta
+  `ver_reserva` o `ver_reserva_de_conjunto` (`medio_corregido`) antes de
+  preparar otra vez. En un conjunto, sin «Reservas de conjunto»
+  (`groups:manage`) la preparación muestra el resumen con un aviso y sin
+  firma.
 
 Todas requieren «Propiedades» (`properties:read`) y «Reservas»
 (`bookings:read`). Escribir añade «Editar reservas» (`bookings:update`),
 «Cambiar el estado de reservas» (`bookings:transition`), «Registrar pagos»
-(`bookings:register_payment`), «Anular pagos» (`bookings:void_payment`) o
-«Agregar acompañantes» (`guests:write`). Mover los plazos usa «Registrar
-pagos», y en un conjunto, además, «Reservas de conjunto» (`groups:manage`).
-Los de pagos y plazos exigen además «Importes y pagos» (`finance:read`), y sin
+(`bookings:register_payment`, también para corregir el medio de un pago),
+«Anular pagos» (`bookings:void_payment`) o
+«Agregar acompañantes» (`guests:write`). Mover los plazos y corregir el medio
+usan «Registrar pagos», y en un conjunto, además, «Reservas de conjunto»
+(`groups:manage`).
+Los de pagos, su medio y plazos exigen además «Importes y pagos» (`finance:read`), y sin
 él la edición no muestra el total. Los cargos y descuentos manuales, y el
 precio acordado o los ajustes dentro de una edición, también exigen
 «Importes y pagos» para preparar y «Editar reservas» para confirmar; sin
 «Editar reservas» se prepara y se lee, pero no se firma. Sin «Importes y
 pagos» no viene ningún importe, id ni motivo de un ajuste.
+
+### Ejemplo: anticipo con tarjeta y saldo por transferencia
+
+Una reserva de COP 1.500.000 (`150000000` centavos) con medio previsto
+transferencia. El anfitrión cuenta que el anticipo de COP 500.000
+(`50000000`) se lo pagaron con tarjeta de crédito por Bold:
+`preparar_pago_de_reserva` con `segmento: deposito`, `monto_centavos:
+50000000`, el `metodo_pago_id` de la tarjeta en `metodos_de_pago` y
+`procesador: "Bold"`; se le lee el resumen y, tras su sí,
+`registrar_pago_de_reserva`. El recibo del anticipo dice tarjeta de crédito
+y Bold. Después avisa del saldo de COP 1.000.000 (`100000000`) por
+transferencia: se prepara igual con `segmento: saldo` y el id de la
+transferencia; su recibo dice transferencia y lo pendiente queda en cero. El
+medio previsto de la reserva sigue siendo transferencia.
+
+Si el anticipo se hubiera registrado por error como transferencia, no se
+anula ni se registra otro pago: `preparar_correccion_de_medio_de_pago` con
+`reserva_id`, el `pago_id` del anticipo, el id de la tarjeta, `procesador:
+"Bold"` y el motivo que dé el anfitrión; se le lee el antes (transferencia) y
+el después (tarjeta de crédito, Bold) y, tras su sí, `corregir_medio_de_pago`
+con la firma. El monto sigue en COP 500.000 y el saldo no cambia; como cambió
+lo impreso, el recibo del anticipo se anula y sale otro con número nuevo.
 
 ## Conjuntos
 
@@ -1517,7 +1599,10 @@ perdida, `ver_reserva_de_conjunto`:
   `registrar_pago_de_conjunto`): un pago que el anfitrión ya recibió por todo el
   conjunto; `reparto` dice cuánto cae en cada cabaña. Lee resumen, reparto y
   consecuencias antes de pedir el sí. Ante una respuesta perdida, recupera con
-  el mismo `operacion_id`, como en una reserva.
+  el mismo `operacion_id`, como en una reserva. El medio real, el procesador y
+  la referencia se piden y se omiten igual que en una reserva y valen para
+  todas las cabañas; su medio se corrige con `conjunto_id` (ver «Corregir el
+  medio de un pago»).
 - **Mover los plazos de pago** (`preparar_cambio_de_plazos_de_pago` con
   `conjunto_id` → `cambiar_plazos_de_pago`): las mismas fechas para todas sus
   cabañas, como en una reserva.

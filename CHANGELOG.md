@@ -3,6 +3,34 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## Sin publicar
+
+- Documenta el medio de pago real de cada pago: `preparar_pago_de_reserva` y
+  `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y
+  `referencia` opcionales y devuelven `medio_previsto` y el catálogo
+  `metodos_de_pago`. La skill pide preguntar el medio real y no suponer el
+  previsto; si se omite, el pago se guarda sin medio declarado, la
+  preparación lo avisa y las lecturas muestran el previsto como «sin
+  verificar».
+- Documenta las herramientas nuevas `preparar_correccion_de_medio_de_pago` y
+  `corregir_medio_de_pago`: corrigen, con motivo, auditoría y firma tras el
+  sí explícito, el medio, el procesador y la referencia de un pago de reserva
+  o de conjunto, sin cambiar monto, fecha, estado ni medio previsto. Un
+  procesador o una referencia omitidos se borran. El recibo vigente se
+  reemite con número nuevo solo si cambia lo impreso; la referencia no se
+  imprime.
+- Documenta las lecturas: cada pago de `ver_reserva` y
+  `ver_reserva_de_conjunto` trae `medio`, `medio_id`, `medio_origen`,
+  `procesador`, `referencia` y `medio_corregido`; los recibos, su desglose
+  congelado por medio; `flujo_de_caja` agrupa por el medio real y, sin
+  declarar, por el previsto. Incluye un ejemplo con datos ficticios.
+- Inventario de 168 herramientas (93 de lectura y 75 de escritura). Requiere
+  el backend del [PR #1031 de Booked](https://github.com/ruizbjaime/booked/pull/1031).
+  No hay permisos nuevos: usa «Registrar pagos» (`bookings:register_payment`)
+  con «Importes y pagos» (`finance:read`) y, en un conjunto, «Reservas de
+  conjunto» (`groups:manage`). Sin versión ni tag: los manifiestos y el
+  marketplace se actualizan al publicar.
+
 ## 0.38.0 — 2026-12-02
 
 - Documenta la extensión de estancias con precio acordado:
