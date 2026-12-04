@@ -1560,42 +1560,56 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   formulario de autogestión del huésped. No le avisa ni cambia el precio ni la
   ocupación, y nunca devuelve sus datos personales.
 - **Enlace de autogestión** (`preparar_enlace_de_autogestion` →
-  `generar_enlace_de_autogestion`): obtiene el enlace público por el que el
-  huésped ve y completa sus datos de registro (TRA, SIRE o seguro hotelero) de
-  una reserva o de un conjunto; en un conjunto sirve el `reserva_id` de
-  cualquiera de sus cabañas (todas deben estar en el alcance de la
-  integración). La preparación recibe solo `reserva_id`, es de solo lectura y
-  **nunca** devuelve el URL ni datos personales: muestra `reserva`,
-  `alojamiento`, `conjunto`, el estado del `enlace` (`ninguno`, `vigente`,
-  `vencido` o `revocado`), `vence_el`, `usado`, el `efecto` que tendría
-  confirmar, `impedimentos`, `avisos` y `consecuencias`. Los efectos posibles
-  son:
-  - `recuperar`: devuelve el enlace vigente sin cambiarlo ni extenderlo.
+  `generar_enlace_de_autogestion`): obtiene, emite o pone al día el enlace
+  público por el que el huésped ve y completa sus datos de registro (TRA, SIRE
+  o seguro hotelero) de una reserva o de un conjunto; en un conjunto sirve el
+  `reserva_id` de cualquiera de sus cabañas (todas deben estar en el alcance de
+  la integración; si falta alguna, responde como no encontrada). La preparación
+  recibe solo `reserva_id`, es de solo lectura y **nunca** devuelve el URL ni
+  datos personales: muestra `reserva`, `alojamiento`, `conjunto`, el estado del
+  `enlace` (`ninguno`, `vigente`, `vencido` o `revocado`), `vence_el` (`null`
+  cuando no existe o está revocado), `usado`, el `efecto` que tendría confirmar,
+  `impedimentos`, `avisos` y `consecuencias`. **Estado y efecto son
+  independientes:** un enlace `vigente` puede prever `renovar` cuando ya no
+  cubre la estancia (por ejemplo, si se movió la llegada en una reserva
+  importada por iCal) o cuando el conjunto necesita ponerse al día para abrir
+  el formulario; la preparación lo explica en `avisos` (puede incluir ambos).
+  Los efectos posibles son:
+  - `recuperar`: enlace vigente, al día y que abre el formulario; lo devuelve
+    sin cambiar ni preparar nada.
   - `emitir`: no había enlace; crea uno y prepara los registros internos
     TRA/SIRE aplicables sin transmitirlos.
-  - `renovar`: estaba vencido; **el mismo URL compartido antes vuelve a
-    funcionar** y prepara los registros internos aplicables sin transmitirlos.
+  - `renovar`: conserva el **mismo URL** y lo pone al día (vigencia hasta la
+    estancia y, en un conjunto, la cabaña de cumplimiento), tanto si estaba
+    vencido sin revocar como si estaba `vigente` pero desactualizado; prepara
+    los registros internos TRA/SIRE aplicables sin transmitirlos.
   - `reemitir`: estaba revocado; crea un URL nuevo, el anterior queda
     inutilizado y los correos automáticos previos a la llegada pueden incluir el
-    nuevo. Como deshace una revocación del anfitrión, léeselo explícitamente
-    antes de pedir su sí.
-  Flujo: prepara → lee el efecto, las consecuencias y los avisos al anfitrión
+    nuevo; prepara los registros internos aplicables sin transmitirlos. Como
+    deshace una revocación del anfitrión, léeselo explícitamente antes de pedir
+    su sí.
+  Flujo: prepara → lee el efecto, las consecuencias y los `avisos` al anfitrión
   → espera su sí explícito → llama `generar_enlace_de_autogestion` solo con
   `firma` y `confirmado: true`. La firma es de un solo uso y caduca a los
-  treinta minutos. Si la confirmación responde que el enlace cambió, prepara de
-  nuevo y pide otro sí (salvo que hubiera aparecido un enlace vigente, caso en
-  que puede confirmar directamente con `efecto: recuperar`). Ante una respuesta
-  perdida, no reintentes la firma: prepara de nuevo y verás `recuperar`.
-  **Entrega el URL solo al anfitrión** para que él decida cómo compartirlo:
-  nunca lo envíes tú por correo, WhatsApp ni otro canal, ni lo publiques.
-  Booked no avisa al huésped en esta operación, no completa formularios ni
-  transmite TRA/SIRE. Aplica a reservas pendientes, confirmadas o en curso de
-  cualquier canal (iCal incluido) con TRA, SIRE o seguro hotelero activos, al
-  menos un huésped que se aloje y registros aún abiertos a edición; si no, la
-  preparación explica el impedimento en `impedimentos` y no firma. Sin el
-  permiso «Enlace de autogestión» (`guests:self_service_link`) o con las
-  escrituras desactivadas, responde el resumen con un aviso y sin firma. Rotar
-  un enlace vigente o revocar uno sigue siendo solo desde el panel de Booked.
+  treinta minutos. Si la confirmación responde que cambió —por ejemplo, si
+  cambió la estancia, entró o salió una cabaña del conjunto o el anfitrión
+  revocó de nuevo el enlace entre la preparación y la confirmación (aunque el
+  efecto siga siendo `reemitir`)—, no escribe nada: prepara de nuevo y pide
+  otro sí. Tras cualquier escritura, una nueva preparación converge a
+  `recuperar`; ante una respuesta perdida, no reintentes la firma: prepara de
+  nuevo y confirma el nuevo resumen. **Entrega el URL solo al anfitrión** para
+  que él decida cómo compartirlo: nunca lo envíes tú por correo, WhatsApp ni
+  otro canal, ni lo publiques. Booked no avisa al huésped en esta operación, no
+  completa formularios, no transmite TRA/SIRE ni toca precios ni ocupación.
+  Aplica a reservas pendientes, confirmadas o en curso de cualquier canal (iCal
+  incluido) con TRA, SIRE o seguro hotelero activos, al menos un huésped que se
+  aloje y registros aún abiertos a edición; en un conjunto, si la cabaña de
+  cumplimiento está cancelada o cerrada, tampoco hay URL y el anfitrión debe
+  revisar la asignación de cumplimiento en Booked. Ante cualquier impedimento,
+  la preparación lo explica en `impedimentos` y no firma. Sin el permiso
+  «Enlace de autogestión» (`guests:self_service_link`) o con las escrituras
+  desactivadas, responde el resumen con un aviso y sin firma. Rotar un enlace
+  vigente o revocar uno sigue siendo solo desde el panel de Booked.
 - **Anular un pago o una devolución** (`preparar_anulacion_de_pago` →
   `anular_pago`): solo lo registrado por error. Con el id de `ver_reserva`,
   usa `pago_id` o `devolucion_id`, uno solo. Deshace el registro, no mueve

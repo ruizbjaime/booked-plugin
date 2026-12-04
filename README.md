@@ -161,7 +161,7 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    El medio de pago real de cada pago requiere el [PR #1031](https://github.com/ruizbjaime/booked/pull/1031): comprueba que existen `preparar_correccion_de_medio_de_pago` y `corregir_medio_de_pago`, que `preparar_pago_de_reserva` y `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y `referencia`, y que los pagos de `ver_reserva` traen `medio`, `medio_origen` y `medio_corregido`.
    La cancelación de reservas comisionadas requiere el [PR #1036](https://github.com/ruizbjaime/booked/pull/1036): comprueba que existen `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` y que el consentimiento ofrece «Cancelar reservas comisionadas» (`brokered:cancel`).
    Los movimientos de cobro de comisiones requieren el [PR #1040](https://github.com/ruizbjaime/booked/pull/1040): comprueba que `preparar_gestion_de_comision_comisionada` acepta `operacion` `registrar`, `abonar`, `devolver` o `anular` (sin `corregir`), `monto_centavos`, `motivo`, `movimiento_id` y `operacion_id`, que su resumen trae `movimientos` y `movimientos_truncados`, y que `deudas.comisionadas_cobradas` trae `abonado` y `devuelto`.
-   El enlace de autogestión del huésped requiere la rama `feat/mcp-enlace-autogestion` de Booked: comprueba que existen `preparar_enlace_de_autogestion` y `generar_enlace_de_autogestion` y que el consentimiento ofrece «Enlace de autogestión» (`guests:self_service_link`).
+   El enlace de autogestión del huésped requiere el [PR #1041](https://github.com/ruizbjaime/booked/pull/1041): comprueba que existen `preparar_enlace_de_autogestion` y `generar_enlace_de_autogestion` y que el consentimiento ofrece «Enlace de autogestión» (`guests:self_service_link`).
    `tools/list` debe devolver las 172 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
@@ -573,17 +573,32 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   los crea en la libreta y los precarga en la autogestión del huésped, sin
   avisarle ni cambiar precio u ocupación.
 - **Enlace de autogestión** (`preparar_enlace_de_autogestion` →
-  `generar_enlace_de_autogestion`): obtiene o emite el enlace público por el
-  que el huésped ve y completa sus datos de registro (TRA, SIRE o seguro
-  hotelero) de una reserva pendiente, confirmada o en curso (cualquier canal,
-  iCal incluido) o de un conjunto (sirve el `reserva_id` de cualquiera de sus
-  cabañas). La preparación es de solo lectura y nunca devuelve el URL ni datos
-  personales: muestra estado (`ninguno`, `vigente`, `vencido` o `revocado`),
-  vigencia, si fue usado, el efecto (`recuperar`, `emitir`, `renovar` —reabre
-  el mismo URL— o `reemitir` —crea uno nuevo tras revocación—), impedimentos y
-  consecuencias. Tras el sí explícito, la generación devuelve el URL solo al
-  anfitrión: Booked no avisa al huésped ni completa o transmite TRA/SIRE. Rotar
-  un enlace vigente o revocar uno sigue siendo solo desde el panel de Booked.
+  `generar_enlace_de_autogestion`): obtiene, emite o pone al día el enlace
+  público por el que el huésped ve y completa sus datos de registro (TRA, SIRE
+  o seguro hotelero) de una reserva pendiente, confirmada o en curso (cualquier
+  canal, iCal incluido) o de un conjunto (sirve el `reserva_id` de cualquiera de
+  sus cabañas, siempre que todas estén en alcance). La preparación es de solo
+  lectura y nunca devuelve el URL ni datos personales: muestra estado
+  (`ninguno`, `vigente`, `vencido` o `revocado`), `vence_el` (`null` si no
+  existe o está revocado), si fue usado, `avisos`, impedimentos, consecuencias
+  y el efecto previsto. Estado y efecto son independientes: un enlace `vigente`
+  puede prever `renovar` si ya no cubre la estancia (por ejemplo, tras moverse
+  la llegada por iCal) o si el conjunto necesita ponerse al día, y `avisos`
+  explica el motivo. Los efectos son `recuperar` (vigente, al día y abre el
+  formulario: sin cambios), `emitir`, `renovar` (conserva el mismo URL y lo
+  pone al día —vigencia o cabaña de cumplimiento del conjunto—, esté vencido o
+  vigente pero desactualizado) o `reemitir` (crea un URL nuevo tras revocación;
+  el anterior queda inutilizado y los correos automáticos previos a la llegada
+  pueden incluir el nuevo). En un conjunto, si la cabaña de cumplimiento está
+  cancelada o cerrada, es un impedimento sin URL y el anfitrión debe revisar la
+  asignación en Booked. Si entre preparar y confirmar entra o sale una cabaña
+  del conjunto o se revoca de nuevo el enlace (aunque el efecto siga siendo
+  `reemitir`), la confirmación responde que cambió y hay que preparar de nuevo;
+  tras cualquier escritura o ante una respuesta perdida, una nueva preparación
+  converge a `recuperar`. Tras el sí explícito, la generación devuelve el URL
+  solo al anfitrión: Booked no avisa al huésped, no completa ni transmite
+  TRA/SIRE y no toca precios ni ocupación. Rotar un enlace vigente o revocar
+  uno sigue siendo solo desde el panel de Booked.
 - **Anular un pago o una devolución** (`preparar_anulacion_de_pago` →
   `anular_pago`): deshace, con motivo, un registro hecho por error y anula o
   reemite su recibo.
@@ -860,7 +875,7 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked, con su medio real si el anfitrión lo conoce, tras preparar y confirmar; no mueve dinero. |
 | `cambiar_plazos_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Mueve las fechas límite de pago de una reserva o un conjunto tras preparar y confirmar, dejando la anterior en el historial; no registra pagos ni avisa al huésped. |
 | `agregar_acompanantes_a_reserva` | Agregar acompañantes (`guests:write`) | Agrega acompañantes con su documento a una reserva, todos o ninguno, tras preparar y confirmar; los crea en la libreta y los precarga en la autogestión, sin avisar al huésped ni cambiar el precio. |
-| `generar_enlace_de_autogestion` | Enlace de autogestión (`guests:self_service_link`) | Obtiene o emite, tras preparar y confirmar, el enlace público de autogestión (TRA, SIRE o seguro hotelero) de una reserva o de un conjunto; devuelve el URL solo al anfitrión, sin avisar al huésped ni transmitir reportes. |
+| `generar_enlace_de_autogestion` | Enlace de autogestión (`guests:self_service_link`) | Obtiene, emite o pone al día, tras preparar y confirmar, el enlace público de autogestión (TRA, SIRE o seguro hotelero) de una reserva o de un conjunto; devuelve el URL solo al anfitrión, sin avisar al huésped ni transmitir reportes. |
 | `anular_pago` | Anular pagos (`bookings:void_payment`) | Anula, con motivo y tras preparar y confirmar, un pago o una devolución registrados por error y su recibo; no mueve dinero. |
 | `corregir_medio_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Corrige, con motivo y auditoría y tras preparar y confirmar, el medio real, el procesador y la referencia de un pago de reserva o de conjunto; no cambia monto, fecha ni medio previsto y reemite el recibo solo si cambia lo impreso. |
 | `crear_reserva_de_conjunto` | Reservas de conjunto (`groups:manage`) | Crea una reserva pendiente por cabaña de un conjunto, todas o ninguna, tras preparar y confirmar; no registra pagos. |

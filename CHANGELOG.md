@@ -7,39 +7,50 @@ entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
 - Documenta las herramientas nuevas `preparar_enlace_de_autogestion` (lectura)
   y `generar_enlace_de_autogestion` (escritura con firma de un solo uso de
-  30 minutos y `confirmado: true` tras el sí explícito). Permiten obtener el
-  enlace público por el que el huésped ve y completa sus datos de registro
-  (TRA, SIRE o seguro hotelero) de una reserva pendiente, confirmada o en curso
-  —de cualquier canal, iCal incluido— o de un conjunto (sirve el `reserva_id`
-  de cualquiera de sus cabañas, siempre que todas estén en alcance).
+  30 minutos y `confirmado: true` tras el sí explícito). Permiten obtener,
+  emitir o poner al día el enlace público por el que el huésped ve y completa
+  sus datos de registro (TRA, SIRE o seguro hotelero) de una reserva pendiente,
+  confirmada o en curso —de cualquier canal, iCal incluido— o de un conjunto
+  (sirve el `reserva_id` de cualquiera de sus cabañas, siempre que todas estén
+  en alcance).
 - La preparación recibe solo `reserva_id`, es de solo lectura y nunca devuelve
   el URL ni datos personales: muestra `reserva`, `alojamiento`, `conjunto`, el
   estado del `enlace` (`ninguno`, `vigente`, `vencido` o `revocado`),
-  `vence_el`, `usado`, el `efecto`, `impedimentos`, `avisos` y `consecuencias`.
-  Los efectos son `recuperar` (devuelve el vigente sin cambiarlo ni
-  extenderlo), `emitir` (crea uno nuevo), `renovar` (estaba vencido: el mismo
-  URL compartido antes vuelve a funcionar) y `reemitir` (estaba revocado: crea
-  un URL nuevo, el anterior queda inutilizado y los correos automáticos previos
-  a la llegada pueden incluir el nuevo; como deshace una revocación del
-  anfitrión, la skill pide leérselo explícitamente antes del sí).
+  `vence_el` (`null` cuando no existe o está revocado), `usado`, el `efecto`,
+  `impedimentos`, `avisos` y `consecuencias`. Estado y efecto son
+  independientes: un enlace `vigente` puede prever `renovar` cuando ya no cubre
+  la estancia (por ejemplo, si se movió la llegada por iCal) o cuando el
+  conjunto necesita ponerse al día, y `avisos` explica el motivo antes de pedir
+  el sí. Los efectos son `recuperar` (enlace vigente, al día y que abre el
+  formulario: sin cambios), `emitir` (crea uno nuevo), `renovar` (conserva el
+  mismo URL y lo pone al día —vigencia hasta la estancia y, en conjunto, la
+  cabaña de cumplimiento—, esté vencido o vigente pero desactualizado) y
+  `reemitir` (estaba revocado: crea un URL nuevo, el anterior queda inutilizado
+  y los correos automáticos previos a la llegada pueden incluir el nuevo; como
+  deshace una revocación del anfitrión, la skill pide leérselo explícitamente
+  antes del sí). En un conjunto, si la cabaña de cumplimiento está cancelada o
+  cerrada, la preparación informa el impedimento sin firmar y el anfitrión debe
+  revisar la asignación en Booked.
 - El URL se entrega solo al anfitrión para que él decida cómo compartirlo: el
   asistente nunca lo envía por correo, WhatsApp ni otro canal, ni lo publica.
-  Booked no avisa al huésped en esta operación, no completa formularios ni
-  transmite TRA/SIRE. Si la confirmación responde que el enlace cambió, se
-  prepara de nuevo; ante una respuesta perdida, volver a preparar muestra
-  `recuperar`. Rotar un enlace vigente o revocar uno sigue siendo solo desde el
-  panel de Booked.
+  Booked no avisa al huésped en esta operación, no completa formularios, no
+  transmite TRA/SIRE ni toca precios ni ocupación. Si entre preparar y confirmar
+  cambia la estancia, entra o sale una cabaña del conjunto o el anfitrión revoca
+  de nuevo el enlace (aunque el efecto siga siendo `reemitir`), la confirmación
+  responde que cambió y se prepara de nuevo; tras cualquier escritura o ante una
+  respuesta perdida, volver a preparar converge a `recuperar`. Rotar un enlace
+  vigente o revocar uno sigue siendo solo desde el panel de Booked.
 - Permiso nuevo «Enlace de autogestión» (`guests:self_service_link`), con
   «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y escrituras
   habilitadas; sin él, la preparación devuelve el resumen con un aviso y sin
   firma. Documentado en la skill, en las guías de permisos y en el README.
-- Inventario de 172 herramientas (95 de lectura y 77 de escritura). Requiere
-  desplegar la rama `feat/mcp-enlace-autogestion` del servidor Booked.
-  **Esta versión exige reconectar o emitir un token nuevo:** las autorizaciones
-  OAuth y los tokens existentes no traen el permiso nuevo; en OAuth, desconecta
-  y vuelve a conectar marcando «Enlace de autogestión» con «Propiedades» y
-  «Reservas», y con token manual emite uno nuevo con esa selección. Manifiestos
-  y marketplace en 0.43.0.
+- Inventario de 172 herramientas (95 de lectura y 77 de escritura). Requiere el
+  backend del [PR #1041 de Booked](https://github.com/ruizbjaime/booked/pull/1041),
+  desplegado. **Esta versión exige reconectar o emitir un token nuevo:** las
+  autorizaciones OAuth y los tokens existentes no traen el permiso nuevo; en
+  OAuth, desconecta y vuelve a conectar marcando «Enlace de autogestión» con
+  «Propiedades» y «Reservas», y con token manual emite uno nuevo con esa
+  selección. Manifiestos y marketplace en 0.43.0.
 
 ## 0.42.0 — 2026-12-04
 
