@@ -3,6 +3,44 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.43.0 — 2026-12-04
+
+- Documenta las herramientas nuevas `preparar_enlace_de_autogestion` (lectura)
+  y `generar_enlace_de_autogestion` (escritura con firma de un solo uso de
+  30 minutos y `confirmado: true` tras el sí explícito). Permiten obtener el
+  enlace público por el que el huésped ve y completa sus datos de registro
+  (TRA, SIRE o seguro hotelero) de una reserva pendiente, confirmada o en curso
+  —de cualquier canal, iCal incluido— o de un conjunto (sirve el `reserva_id`
+  de cualquiera de sus cabañas, siempre que todas estén en alcance).
+- La preparación recibe solo `reserva_id`, es de solo lectura y nunca devuelve
+  el URL ni datos personales: muestra `reserva`, `alojamiento`, `conjunto`, el
+  estado del `enlace` (`ninguno`, `vigente`, `vencido` o `revocado`),
+  `vence_el`, `usado`, el `efecto`, `impedimentos`, `avisos` y `consecuencias`.
+  Los efectos son `recuperar` (devuelve el vigente sin cambiarlo ni
+  extenderlo), `emitir` (crea uno nuevo), `renovar` (estaba vencido: el mismo
+  URL compartido antes vuelve a funcionar) y `reemitir` (estaba revocado: crea
+  un URL nuevo, el anterior queda inutilizado y los correos automáticos previos
+  a la llegada pueden incluir el nuevo; como deshace una revocación del
+  anfitrión, la skill pide leérselo explícitamente antes del sí).
+- El URL se entrega solo al anfitrión para que él decida cómo compartirlo: el
+  asistente nunca lo envía por correo, WhatsApp ni otro canal, ni lo publica.
+  Booked no avisa al huésped en esta operación, no completa formularios ni
+  transmite TRA/SIRE. Si la confirmación responde que el enlace cambió, se
+  prepara de nuevo; ante una respuesta perdida, volver a preparar muestra
+  `recuperar`. Rotar un enlace vigente o revocar uno sigue siendo solo desde el
+  panel de Booked.
+- Permiso nuevo «Enlace de autogestión» (`guests:self_service_link`), con
+  «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y escrituras
+  habilitadas; sin él, la preparación devuelve el resumen con un aviso y sin
+  firma. Documentado en la skill, en las guías de permisos y en el README.
+- Inventario de 172 herramientas (95 de lectura y 77 de escritura). Requiere
+  desplegar la rama `feat/mcp-enlace-autogestion` del servidor Booked.
+  **Esta versión exige reconectar o emitir un token nuevo:** las autorizaciones
+  OAuth y los tokens existentes no traen el permiso nuevo; en OAuth, desconecta
+  y vuelve a conectar marcando «Enlace de autogestión» con «Propiedades» y
+  «Reservas», y con token manual emite uno nuevo con esa selección. Manifiestos
+  y marketplace en 0.43.0.
+
 ## 0.42.0 — 2026-12-04
 
 - El cobro de la comisión de una reserva comisionada pasa a ser un historial de

@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —170 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —172 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -161,7 +161,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    El medio de pago real de cada pago requiere el [PR #1031](https://github.com/ruizbjaime/booked/pull/1031): comprueba que existen `preparar_correccion_de_medio_de_pago` y `corregir_medio_de_pago`, que `preparar_pago_de_reserva` y `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y `referencia`, y que los pagos de `ver_reserva` traen `medio`, `medio_origen` y `medio_corregido`.
    La cancelación de reservas comisionadas requiere el [PR #1036](https://github.com/ruizbjaime/booked/pull/1036): comprueba que existen `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` y que el consentimiento ofrece «Cancelar reservas comisionadas» (`brokered:cancel`).
    Los movimientos de cobro de comisiones requieren el [PR #1040](https://github.com/ruizbjaime/booked/pull/1040): comprueba que `preparar_gestion_de_comision_comisionada` acepta `operacion` `registrar`, `abonar`, `devolver` o `anular` (sin `corregir`), `monto_centavos`, `motivo`, `movimiento_id` y `operacion_id`, que su resumen trae `movimientos` y `movimientos_truncados`, y que `deudas.comisionadas_cobradas` trae `abonado` y `devuelto`.
-   `tools/list` debe devolver las 170 herramientas en una sola página. Actualizar solo el plugin no
+   El enlace de autogestión del huésped requiere la rama `feat/mcp-enlace-autogestion` de Booked: comprueba que existen `preparar_enlace_de_autogestion` y `generar_enlace_de_autogestion` y que el consentimiento ofrece «Enlace de autogestión» (`guests:self_service_link`).
+   `tools/list` debe devolver las 172 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -494,7 +495,7 @@ vuelve a autorizar OAuth con «Retener o devolver pagos de cancelaciones»
 
 ## Editar, cambiar de estado y cobrar reservas
 
-Siete flujos escriben sobre una reserva existente, cada uno con preparación,
+Nueve flujos escriben sobre una reserva existente, cada uno con preparación,
 resumen, firma de un solo uso (treinta minutos) y el sí explícito del
 anfitrión; si la reserva cambió desde la preparación, no guardan nada:
 
@@ -571,6 +572,18 @@ anfitrión; si la reserva cambió desde la preparación, no guardan nada:
   `agregar_acompanantes_a_reserva`): con nombre y documento, todos o ninguno;
   los crea en la libreta y los precarga en la autogestión del huésped, sin
   avisarle ni cambiar precio u ocupación.
+- **Enlace de autogestión** (`preparar_enlace_de_autogestion` →
+  `generar_enlace_de_autogestion`): obtiene o emite el enlace público por el
+  que el huésped ve y completa sus datos de registro (TRA, SIRE o seguro
+  hotelero) de una reserva pendiente, confirmada o en curso (cualquier canal,
+  iCal incluido) o de un conjunto (sirve el `reserva_id` de cualquiera de sus
+  cabañas). La preparación es de solo lectura y nunca devuelve el URL ni datos
+  personales: muestra estado (`ninguno`, `vigente`, `vencido` o `revocado`),
+  vigencia, si fue usado, el efecto (`recuperar`, `emitir`, `renovar` —reabre
+  el mismo URL— o `reemitir` —crea uno nuevo tras revocación—), impedimentos y
+  consecuencias. Tras el sí explícito, la generación devuelve el URL solo al
+  anfitrión: Booked no avisa al huésped ni completa o transmite TRA/SIRE. Rotar
+  un enlace vigente o revocar uno sigue siendo solo desde el panel de Booked.
 - **Anular un pago o una devolución** (`preparar_anulacion_de_pago` →
   `anular_pago`): deshace, con motivo, un registro hecho por error y anula o
   reemite su recibo.
@@ -599,8 +612,9 @@ Emite un token aparte o vuelve a autorizar OAuth con «Editar reservas»
 (`bookings:update`), «Cambiar el estado de reservas» (`bookings:transition`),
 «Registrar pagos» (`bookings:register_payment`, también para los plazos y
 para corregir el medio de un pago),
-«Anular pagos» (`bookings:void_payment`) o «Agregar acompañantes»
-(`guests:write`), con «Propiedades» y «Reservas»; los de pagos, su medio y
+«Anular pagos» (`bookings:void_payment`), «Agregar acompañantes»
+(`guests:write`) o «Enlace de autogestión» (`guests:self_service_link`), con
+«Propiedades» y «Reservas»; los de pagos, su medio y
 plazos exigen además «Importes y pagos», y los plazos o el medio de un pago
 de un conjunto, «Reservas de conjunto».
 
@@ -788,7 +802,7 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Noventa y cuatro herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Noventa y cinco herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el
@@ -846,6 +860,7 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `registrar_pago_de_reserva` | Registrar pagos (`bookings:register_payment`) | Registra un pago ya recibido en una reserva de cualquier canal con compromiso de pago en Booked, con su medio real si el anfitrión lo conoce, tras preparar y confirmar; no mueve dinero. |
 | `cambiar_plazos_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Mueve las fechas límite de pago de una reserva o un conjunto tras preparar y confirmar, dejando la anterior en el historial; no registra pagos ni avisa al huésped. |
 | `agregar_acompanantes_a_reserva` | Agregar acompañantes (`guests:write`) | Agrega acompañantes con su documento a una reserva, todos o ninguno, tras preparar y confirmar; los crea en la libreta y los precarga en la autogestión, sin avisar al huésped ni cambiar el precio. |
+| `generar_enlace_de_autogestion` | Enlace de autogestión (`guests:self_service_link`) | Obtiene o emite, tras preparar y confirmar, el enlace público de autogestión (TRA, SIRE o seguro hotelero) de una reserva o de un conjunto; devuelve el URL solo al anfitrión, sin avisar al huésped ni transmitir reportes. |
 | `anular_pago` | Anular pagos (`bookings:void_payment`) | Anula, con motivo y tras preparar y confirmar, un pago o una devolución registrados por error y su recibo; no mueve dinero. |
 | `corregir_medio_de_pago` | Registrar pagos (`bookings:register_payment`); en un conjunto, además Reservas de conjunto (`groups:manage`) | Corrige, con motivo y auditoría y tras preparar y confirmar, el medio real, el procesador y la referencia de un pago de reserva o de conjunto; no cambia monto, fecha ni medio previsto y reemite el recibo solo si cambia lo impreso. |
 | `crear_reserva_de_conjunto` | Reservas de conjunto (`groups:manage`) | Crea una reserva pendiente por cabaña de un conjunto, todas o ninguna, tras preparar y confirmar; no registra pagos. |
@@ -917,7 +932,7 @@ Las reservas se preparan antes con una herramienta que no escribe
 `preparar_edicion_de_conjunto`, `preparar_cambio_de_estado_de_conjunto`,
 `preparar_pago_de_conjunto`, `preparar_adicion_de_cabana_a_conjunto`,
 `preparar_conversion_de_solicitud`, `preparar_cambio_de_plazos_de_pago`, `preparar_acompanantes_de_reserva`,
-`preparar_gestion_de_ajustes_de_reserva`): devuelve un resumen y una firma de un solo
+`preparar_enlace_de_autogestion`, `preparar_gestion_de_ajustes_de_reserva`): devuelve un resumen y una firma de un solo
 uso, válida hasta treinta minutos, y el agente solo ejecuta tras leer el resumen
 y recibir el sí explícito del anfitrión. Cancelar y archivar una reserva son
 acciones separadas, cada una con su propia preparación y confirmación.
@@ -955,7 +970,7 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `editar_reserva`, `marcar_cambio_revisado`, `cambiar_estado_de_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`); para corregir comisión, extender con precio acordado o enviar `ajustes` con `editar_reserva`, también «Importes y pagos» (`finance:read`). |
 | `gestionar_ajustes_de_reserva` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
 | `registrar_pago_de_reserva`, `anular_pago`, `cambiar_plazos_de_pago`, `corregir_medio_de_pago` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`). |
-| `agregar_acompanantes_a_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
+| `agregar_acompanantes_a_reserva`, `generar_enlace_de_autogestion` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `crear_reserva_de_conjunto`, `editar_conjunto`, `cambiar_estado_de_conjunto` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) y «Cotizar estancias» (`pricing:read`). |
 | `registrar_pago_de_conjunto` | Las tres anteriores e «Importes y pagos» (`finance:read`). |
 | `convertir_solicitud_en_cotizacion`, `descartar_solicitud` | «Solicitudes del sitio» (`inquiries:read`) y «Cotizaciones» (`quotations:read`). |
