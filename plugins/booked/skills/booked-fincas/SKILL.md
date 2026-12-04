@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra pagos con su medio real, corrige ese medio o los anula y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Cancela reservas comisionadas y gestiona el cobro de sus comisiones, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio a cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, gestiona tarifas especiales y restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, obtiene el enlace de autogestión del huésped, registra pagos con su medio real, corrige su medio, los anula y mueve plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Cancela reservas comisionadas y gestiona cobros de comisiones, registros TRA/SIRE y fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -13,7 +13,8 @@ editar y eliminar bloqueos manuales, crear una
 reserva directa, comisionada o
 de conjunto, editarla, cambiar su estado, cancelar o archivar una directa,
 cancelar una comisionada, añadir una cabaña a un conjunto ya reservado,
-agregarle acompañantes, registrar sus pagos con el medio real, corregir ese
+agregarle acompañantes, obtener el enlace de autogestión del huésped, registrar
+sus pagos con el medio real, corregir ese
 medio o anularlos, mover sus plazos de pago, registrar la retención o
 devolución de lo cobrado en una reserva cancelada o la retención de un conjunto cancelado, convertir en reserva un
 bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
@@ -31,7 +32,8 @@ y sus vacaciones, prima y cesantías. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
 ni cancela nada: el check-in y la salida los hace Booked a su hora, y revocar o
 corregir una retención o devolución ya registrada, devolver lo cobrado de un
-conjunto cancelado, anular un pago de conjunto, fusionar contactos
+conjunto cancelado, anular un pago de conjunto, rotar o revocar un enlace de
+autogestión, fusionar contactos
 duplicados o terminar un contrato se hace en Booked. El pago registrado de un
 período de nómina no se deshace en ninguna parte.
 
@@ -89,11 +91,13 @@ pertenece a una herramienta sino a la respuesta.
   «Eliminar reservas», «Retener o devolver pagos de cancelaciones»,
   «Convertir bloqueos en reservas», «Editar reservas», «Cambiar el estado de
   reservas», «Registrar pagos», «Anular pagos», «Agregar acompañantes»,
-  «Registrar descansos», «Crear contactos» o «Eliminar contactos».
+  «Enlace de autogestión», «Registrar descansos», «Crear contactos» o «Eliminar
+  contactos».
   «Eliminar contactos» requiere además «Consultar contactos».
   «Registrar pagos» —también para mover plazos de pago— y «Anular pagos»
   requieren «Propiedades», «Reservas» e «Importes y pagos»; «Agregar
-  acompañantes» (`guests:write`), «Propiedades» y «Reservas»; «Registrar
+  acompañantes» (`guests:write`) y «Enlace de autogestión»
+  (`guests:self_service_link`), «Propiedades» y «Reservas»; «Registrar
   descansos» (`payroll:rest_days`, también para conceder compensatorios),
   «Importes y pagos» y «Nómina por trabajador».
   «Editar reservas» para extender con precio acordado o gestionar cargos y
@@ -1555,6 +1559,57 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   ninguno: los crea en la libreta si no existían y los precarga en el
   formulario de autogestión del huésped. No le avisa ni cambia el precio ni la
   ocupación, y nunca devuelve sus datos personales.
+- **Enlace de autogestión** (`preparar_enlace_de_autogestion` →
+  `generar_enlace_de_autogestion`): obtiene, emite o pone al día el enlace
+  público por el que el huésped ve y completa sus datos de registro (TRA, SIRE
+  o seguro hotelero) de una reserva o de un conjunto; en un conjunto sirve el
+  `reserva_id` de cualquiera de sus cabañas (todas deben estar en el alcance de
+  la integración; si falta alguna, responde como no encontrada). La preparación
+  recibe solo `reserva_id`, es de solo lectura y **nunca** devuelve el URL ni
+  datos personales: muestra `reserva`, `alojamiento`, `conjunto`, el estado del
+  `enlace` (`ninguno`, `vigente`, `vencido` o `revocado`), `vence_el` (`null`
+  cuando no existe o está revocado), `usado`, el `efecto` que tendría confirmar,
+  `impedimentos`, `avisos` y `consecuencias`. **Estado y efecto son
+  independientes:** un enlace `vigente` puede prever `renovar` cuando ya no
+  cubre la estancia (por ejemplo, si se movió la llegada en una reserva
+  importada por iCal) o cuando el conjunto necesita ponerse al día para abrir
+  el formulario; la preparación lo explica en `avisos` (puede incluir ambos).
+  Los efectos posibles son:
+  - `recuperar`: enlace vigente, al día y que abre el formulario; lo devuelve
+    sin cambiar ni preparar nada.
+  - `emitir`: no había enlace; crea uno y prepara los registros internos
+    TRA/SIRE aplicables sin transmitirlos.
+  - `renovar`: conserva el **mismo URL** y lo pone al día (vigencia hasta la
+    estancia y, en un conjunto, la cabaña de cumplimiento), tanto si estaba
+    vencido sin revocar como si estaba `vigente` pero desactualizado; prepara
+    los registros internos TRA/SIRE aplicables sin transmitirlos.
+  - `reemitir`: estaba revocado; crea un URL nuevo, el anterior queda
+    inutilizado y los correos automáticos previos a la llegada pueden incluir el
+    nuevo; prepara los registros internos aplicables sin transmitirlos. Como
+    deshace una revocación del anfitrión, léeselo explícitamente antes de pedir
+    su sí.
+  Flujo: prepara → lee el efecto, las consecuencias y los `avisos` al anfitrión
+  → espera su sí explícito → llama `generar_enlace_de_autogestion` solo con
+  `firma` y `confirmado: true`. La firma es de un solo uso y caduca a los
+  treinta minutos. Si la confirmación responde que cambió —por ejemplo, si
+  cambió la estancia, entró o salió una cabaña del conjunto o el anfitrión
+  revocó de nuevo el enlace entre la preparación y la confirmación (aunque el
+  efecto siga siendo `reemitir`)—, no escribe nada: prepara de nuevo y pide
+  otro sí. Tras cualquier escritura, una nueva preparación converge a
+  `recuperar`; ante una respuesta perdida, no reintentes la firma: prepara de
+  nuevo y confirma el nuevo resumen. **Entrega el URL solo al anfitrión** para
+  que él decida cómo compartirlo: nunca lo envíes tú por correo, WhatsApp ni
+  otro canal, ni lo publiques. Booked no avisa al huésped en esta operación, no
+  completa formularios, no transmite TRA/SIRE ni toca precios ni ocupación.
+  Aplica a reservas pendientes, confirmadas o en curso de cualquier canal (iCal
+  incluido) con TRA, SIRE o seguro hotelero activos, al menos un huésped que se
+  aloje y registros aún abiertos a edición; en un conjunto, si la cabaña de
+  cumplimiento está cancelada o cerrada, tampoco hay URL y el anfitrión debe
+  revisar la asignación de cumplimiento en Booked. Ante cualquier impedimento,
+  la preparación lo explica en `impedimentos` y no firma. Sin el permiso
+  «Enlace de autogestión» (`guests:self_service_link`) o con las escrituras
+  desactivadas, responde el resumen con un aviso y sin firma. Rotar un enlace
+  vigente o revocar uno sigue siendo solo desde el panel de Booked.
 - **Anular un pago o una devolución** (`preparar_anulacion_de_pago` →
   `anular_pago`): solo lo registrado por error. Con el id de `ver_reserva`,
   usa `pago_id` o `devolucion_id`, uno solo. Deshace el registro, no mueve
@@ -1597,8 +1652,9 @@ Todas requieren «Propiedades» (`properties:read`) y «Reservas»
 (`bookings:read`). Escribir añade «Editar reservas» (`bookings:update`),
 «Cambiar el estado de reservas» (`bookings:transition`), «Registrar pagos»
 (`bookings:register_payment`, también para corregir el medio de un pago),
-«Anular pagos» (`bookings:void_payment`) o
-«Agregar acompañantes» (`guests:write`). Mover los plazos y corregir el medio
+«Anular pagos» (`bookings:void_payment`),
+«Agregar acompañantes» (`guests:write`) o «Enlace de autogestión»
+(`guests:self_service_link`). Mover los plazos y corregir el medio
 usan «Registrar pagos», y en un conjunto, además, «Reservas de conjunto»
 (`groups:manage`).
 Los de pagos, su medio y plazos exigen además «Importes y pagos» (`finance:read`), y sin

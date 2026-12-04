@@ -23,11 +23,13 @@
   «Eliminar reservas», «Retener o devolver pagos de cancelaciones»,
   «Convertir bloqueos en reservas», «Editar reservas», «Cambiar el estado de
   reservas», «Registrar pagos», «Anular pagos», «Agregar acompañantes»,
-  «Registrar descansos», «Crear contactos» o «Eliminar contactos».
+  «Enlace de autogestión», «Registrar descansos», «Crear contactos» o «Eliminar
+  contactos».
   «Eliminar contactos» requiere además «Consultar contactos».
   «Registrar pagos» —también para mover plazos de pago— y «Anular pagos»
   requieren «Propiedades», «Reservas» e «Importes y pagos»; «Agregar
-  acompañantes» (`guests:write`), «Propiedades» y «Reservas»; «Registrar
+  acompañantes» (`guests:write`) y «Enlace de autogestión»
+  (`guests:self_service_link`), «Propiedades» y «Reservas»; «Registrar
   descansos» (`payroll:rest_days`, también para conceder compensatorios),
   «Importes y pagos» y «Nómina por trabajador».
   «Editar reservas» para extender con precio acordado o gestionar cargos y
