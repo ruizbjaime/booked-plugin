@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra pagos con su medio real, corrige ese medio o los anula y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Gestiona el cobro de comisiones de reservas comisionadas, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio en cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, crea, edita o elimina tarifas especiales y gestiona restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, registra pagos con su medio real, corrige ese medio o los anula y mueve sus plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Cancela reservas comisionadas y gestiona el cobro de sus comisiones, los registros TRA/SIRE y las fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y la proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -12,7 +12,7 @@ sus calendarios con las plataformas y cerrar los avisos que deja, crear,
 editar y eliminar bloqueos manuales, crear una
 reserva directa, comisionada o
 de conjunto, editarla, cambiar su estado, cancelar o archivar una directa,
-añadir una cabaña a un conjunto ya reservado,
+cancelar una comisionada, añadir una cabaña a un conjunto ya reservado,
 agregarle acompañantes, registrar sus pagos con el medio real, corregir ese
 medio o anularlos, mover sus plazos de pago, registrar la retención o
 devolución de lo cobrado en una reserva cancelada o la retención de un conjunto cancelado, convertir en reserva un
@@ -84,7 +84,7 @@ pertenece a una herramienta sino a la respuesta.
   acción: «Guardar cotizaciones», «Cambiar el estado de cotizaciones»,
   «Editar cotizaciones», «Convertir cotizaciones en reservas», «Crear
   bloqueos», «Editar bloqueos», «Eliminar bloqueos», «Crear reservas manuales», «Crear reservas
-  comisionadas», «Cancelar reservas»,
+  comisionadas», «Cancelar reservas comisionadas», «Cancelar reservas»,
   «Eliminar reservas», «Retener o devolver pagos de cancelaciones»,
   «Convertir bloqueos en reservas», «Editar reservas», «Cambiar el estado de
   reservas», «Registrar pagos», «Anular pagos», «Agregar acompañantes»,
@@ -107,7 +107,9 @@ pertenece a una herramienta sino a la respuesta.
   convertir una antigua sin precio guardado, también «Cotizar estancias».
 - **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
   «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
-  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
+  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`),
+  y cancelar una reserva comisionada, «Cancelar reservas comisionadas»
+  (`brokered:cancel`), permiso nuevo que una credencial anterior no trae.
   Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
   renovarlo, convertirlo o cambiar el reparto de su costo entre pagadores añade
   «Vigencia y reparto de contratos laborales» (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
@@ -1076,12 +1078,70 @@ requiere además «Gestionar cobros de comisiones»
 (`brokered:commission_payments`). Solo cubre las propiedades
 comisionadas autorizadas: las administradas no conceden ese acceso.
 
+## Cancelar una reserva comisionada
+
+Solo para reservas de propiedades comisionadas. Sus ids no son los de las
+reservas administradas: usa el `id` de `reservas_comisionadas` o el
+`reserva_comisionada_id` de `comisiones_de_reservas_comisionadas`.
+`cancelar_reserva` es solo para administradas y no recibe el id de una
+comisionada, ni este flujo el de una administrada.
+
+1. Identifica la reserva con `reservas_comisionadas`; ante ambigüedad,
+   pregunta cuál. No adivines ids.
+2. Llama `preparar_cancelacion_de_reserva_comisionada` con
+   `reserva_comisionada_id`. No cambia nada. Devuelve `resumen.antes` y
+   `resumen.despues` —estado de la reserva, comisión acordada (`comision`),
+   comisión exigible (`pendiente`), comisión cobrada (`cobrada`),
+   `fecha_cobro` y si `cuenta_como_ingreso`—, `resumen.cambia_propietario`,
+   `consecuencias`, `impedimentos` y `avisos`.
+3. Lo que venga en `impedimentos` se cuenta, no se confirma: la reserva ya está
+   cancelada, ya fue completada, está marcada como no presentado, o es una
+   estancia confirmada o en curso cuya hora de salida ya pasó (Booked la
+   marcará completada). En esos casos `despues` llega en `null` y no hay
+   firma.
+   Si `avisos` dice que la escritura no está habilitada o que falta
+   `brokered:cancel`, muestra el resumen como información: no hay firma ni
+   nada que confirmar.
+4. Con `lista_para_confirmar: true`, léele el resumen completo: el antes y el
+   después, cada consecuencia y, si `cambia_propietario` es `true`, que la
+   reserva pasará a quedar asociada al propietario actual de la propiedad.
+   Espera el sí explícito y llama `cancelar_reserva_comisionada` únicamente con
+   `firma` y `confirmado: true`. La firma es de un solo uso y caduca en
+   treinta minutos.
+5. Comunica el estado final y la comisión exigible que devuelve
+   `resumen.despues`. Booked revalida estado, importe, cobro, propietario y
+   permisos al confirmar; si responde que la reserva o sus condiciones
+   cambiaron, prepara de nuevo y espera otro sí. Ante un fallo o una respuesta
+   perdida, consulta `reservas_comisionadas` antes de repetir.
+
+Qué hace cancelar:
+
+- Libera las noches y conserva el registro de la reserva y la comisión
+  acordada como historial.
+- Sin cobro registrado, la comisión deja de ser exigible: `pendiente` queda en
+  cero, sale de las cuentas por cobrar y, si contaba como ingreso de la
+  estancia, deja de contar; el importe acordado (`comision`) se conserva.
+- Una comisión ya cobrada sigue cobrada: cancelar no devuelve dinero ni anula
+  el cobro, aunque, si contaba como ingreso de la estancia, deja de contar.
+  Revertir el cobro es otra operación, con
+  `preparar_gestion_de_comision_comisionada` (`operacion: anular`) y su propio
+  sí; no la encadenes por tu cuenta.
+- No envía correos ni mensajes y no mueve dinero.
+
+Preparar requiere `brokered:read` y `finance:read`; cancelar requiere además
+«Cancelar reservas comisionadas» (`brokered:cancel`), dentro del alcance
+autorizado de propiedades comisionadas. Una credencial anterior no lo trae:
+hace falta reconectar o emitir un token nuevo con ese permiso. Actualizar el
+plugin no lo concede.
+
 ## Cancelar o archivar una reserva
 
 Son dos acciones distintas, y cada una lleva su propia preparación y su propio
 sí. Solo para reservas directas o del sitio público; las importadas se
-gestionan en Booked, y un conjunto se cancela entero con
-`preparar_cambio_de_estado_de_conjunto` (sección «Conjuntos»).
+gestionan en Booked, un conjunto se cancela entero con
+`preparar_cambio_de_estado_de_conjunto` (sección «Conjuntos») y una
+comisionada, con su propio flujo (sección «Cancelar una reserva
+comisionada»).
 
 1. Identifica la reserva con `buscar_reservas` o `ver_reserva`; ante
    ambigüedad, pregunta cuál. No adivines ids.

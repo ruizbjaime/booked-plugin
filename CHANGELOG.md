@@ -3,6 +3,40 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.41.0 — 2026-12-04
+
+- Documenta las herramientas nuevas `preparar_cancelacion_de_reserva_comisionada`
+  (lectura) y `cancelar_reserva_comisionada` (escritura). La preparación recibe
+  `reserva_comisionada_id` y no cambia nada: muestra el antes y el después de
+  la reserva y de su comisión (acordada, exigible y cobrada, con su fecha de
+  cobro y si cuenta como ingreso), si la reserva pasará al propietario actual,
+  las consecuencias y los impedimentos, con una firma de un solo uso que
+  caduca en 30 minutos. La cancelación recibe solo `firma` y
+  `confirmado: true` tras el sí explícito del anfitrión y devuelve el estado
+  final y la comisión exigible.
+- Cancelar conserva el historial, no borra cobros, no devuelve dinero y no
+  envía nada. Sin cobro registrado, la comisión exigible queda en cero, sale
+  de las cuentas por cobrar, deja de contar como ingreso de la estancia si
+  contaba, y se conserva el importe acordado; una comisión cobrada sigue cobrada y se revierte aparte con
+  `preparar_gestion_de_comision_comisionada`. No se cancela una reserva ya
+  cancelada, completada o marcada como no presentado, ni una estancia
+  confirmada o en curso cuya hora de salida ya pasó (Booked la completa). Si
+  algo cambió entre preparar y confirmar, Booked rehúsa y hay que preparar de
+  nuevo. Las reservas comisionadas y las administradas se numeran por
+  separado: `cancelar_reserva` sigue siendo solo para administradas.
+- Permiso nuevo «Cancelar reservas comisionadas» (`brokered:cancel`), con las
+  lecturas «Reservas comisionadas» (`brokered:read`) e «Importes y pagos»
+  (`finance:read`). Sin él, la preparación devuelve el resumen con un aviso y
+  sin firma. Documentado en la skill, en las guías de permisos y en el README.
+- Inventario de 170 herramientas (94 de lectura y 76 de escritura). Requiere
+  el backend del [PR #1036 de Booked](https://github.com/ruizbjaime/booked/pull/1036), desplegado.
+  **Esta versión sí exige reconectar:** una autorización OAuth o un token
+  existentes no traen el permiso nuevo. En OAuth, desconecta y vuelve a
+  conectar Booked marcando «Cancelar reservas comisionadas» con sus dos
+  lecturas; con token manual, emite uno nuevo con esa selección. La
+  integración debe incluir la propiedad en su alcance comisionado. Manifiestos
+  y marketplace en 0.41.0 con el inventario nuevo.
+
 ## 0.40.0 — 2026-12-04
 
 - Cada anfitrión tiene su propia libreta de contactos. `posibles_duplicados`
