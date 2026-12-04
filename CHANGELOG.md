@@ -3,6 +3,25 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.40.0 — 2026-12-04
+
+- Cada anfitrión tiene su propia libreta de contactos. `posibles_duplicados`
+  ya no devuelve `fusionable`: todos los grupos son de la libreta del
+  anfitrión y se fusionan en el panel. `ver_contactos` por propiedad y
+  `ver_huesped` solo muestran personas de esa libreta; un responsable que no
+  es de ella (datos antiguos) no aparece, aunque la reserva sea del
+  anfitrión.
+- `preparar_envio_de_cotizacion` y `enviar_cotizacion` envían una cotización
+  cuyo contacto no es de la libreta del anfitrión (datos antiguos), igual que
+  el panel. La conversión de una cotización con ese contacto también
+  funciona; solo si le falta un teléfono válido, Booked avisa que no se puede
+  completar desde aquí.
+- Inventario sin cambios: 168 herramientas (93 de lectura y 75 de
+  escritura). Requiere el backend de los [PR #1037](https://github.com/ruizbjaime/booked/pull/1037)
+  y [#1038 de Booked](https://github.com/ruizbjaime/booked/pull/1038), desplegados. No hay permisos
+  nuevos, así que no hace falta reconectar. Manifiestos y marketplace en
+  0.40.0.
+
 ## 0.39.0 — 2026-12-02
 
 - Documenta el medio de pago real de cada pago: `preparar_pago_de_reserva` y
