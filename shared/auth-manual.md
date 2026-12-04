@@ -41,8 +41,9 @@
   una antigua sin precio guardado, también «Cotizar estancias». Actualizar el
   plugin no amplía los permisos del token existente.
 - **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
-  «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
-  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`),
+  «Reservas comisionadas» e «Importes y pagos»; registrar abonos y
+  devoluciones de su cobro, o anular con motivo un movimiento, añade
+  «Gestionar cobros de comisiones» (`brokered:commission_payments`),
   y cancelar una reserva comisionada, «Cancelar reservas comisionadas»
   (`brokered:cancel`), permiso nuevo que una credencial anterior no trae.
   Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;

@@ -20,7 +20,8 @@ bloqueo de plataforma, crear o eliminar contactos, guardar cotizaciones,
 enviar un borrador por correo, cambiar su estado, editarlo o convertir una
 aceptada en reserva, convertir en cotización o en reserva, o descartar, una
 solicitud del sitio,
-registrar, corregir o anular el cobro de comisiones de reservas comisionadas,
+registrar abonos o devoluciones del cobro de comisiones de reservas
+comisionadas, o anular con motivo un movimiento erróneo,
 gestionar las fichas de trabajadores ocasionales y sus gastos, gestionar
 registros de cumplimiento TRA/SIRE y llevar la nómina de un trabajador: la
 vigencia de su contrato y el reparto de su costo entre pagadores, sus
@@ -263,7 +264,13 @@ Al contestar:
   que cobra la plataforma entra el día del check-in, nunca antes de hoy; lo del
   propietario no entra. Con `agrupar_por: medio_de_pago`, cada pago cuenta en
   su medio real y, si se guardó sin medio declarado, en el previsto de su
-  reserva: corregir un medio lo mueve de grupo sin cambiar el total.
+  reserva: corregir un medio lo mueve de grupo sin cambiar el total. En
+  comisionadas, la comisión que se conserva de una cancelada o no presentada
+  cuenta en `ingresos_del_ano` desde la cancelación (la llegada, si no se
+  presentó) o desde el abono, si es posterior; una devolución posterior resta
+  en su fecha. Lo cobrado a propietarios entre dos fechas está en
+  `deudas.comisionadas_cobradas`: abonos (`abonado`) menos devoluciones
+  (`devuelto`), cada uno en la fecha de su movimiento.
 - **La liquidación del propietario no cuadra con el estado de resultados, y no
   es un error.** `liquidacion_del_propietario` liquida cada estancia entera en
   el mes en que empieza, para que doce extractos sumen el año; en un mes con
@@ -985,31 +992,86 @@ plugin no amplía los permisos de una credencial existente.
 
 ## Cobro de comisiones de reservas comisionadas
 
+El cobro de la comisión de una reserva comisionada es un historial de
+movimientos: abonos del propietario y devoluciones al propietario, cada uno
+con su fecha. Nunca se edita un movimiento: se anula con motivo y se registra
+otro.
+
 - «¿Qué comisiones de reservas comisionadas tengo pendientes?», «¿cuáles
   cobré?»: consulta `comisiones_de_reservas_comisionadas`. No mezcles los IDs
   con los del inventario administrado, ni el monto de la comisión del
-  anfitrión con el total de la estancia que paga el huésped. Lee el estado,
-  vencimiento y fecha de cobro devueltos por Booked: `estado_comision: pending`
-  filtra `desde`/`hasta` por salida (vencimiento), `paid` por fecha de cobro
-  registrada. `solo_vencidas: true` limita a salidas anteriores a hoy y se usa
-  solo con `pending`. `total` incluye todas las coincidencias aunque la lista
-  esté truncada. El historial muestra cobros vigentes, no sus correcciones.
-- Para registrar un cobro ya recibido, corregir su fecha o anular el registro,
-  identifica primero la reserva. Usa `preparar_gestion_de_comision_comisionada`
-  con `reserva_comisionada_id` y `operacion: registrar`, `corregir` o `anular`.
-  Las dos primeras requieren `fecha_cobro`: no la elijas por el anfitrión ni
-  la sustituyas por hoy; nunca es futura. Anular no lleva fecha ni devuelve
-  dinero; corregir la fecha no cambia el importe de la comisión. Se registra
-  la comisión completa, no pagos parciales.
-- Presenta el antes y después económicos y, si se anuncia, el cambio de
-  propietario asociado. Con `lista_para_confirmar: true`, espera su
-  confirmación explícita y llama `gestionar_comision_comisionada` solo con
-  `firma` y `confirmado: true`. La firma es de un uso y caduca en treinta
-  minutos.
-  Ante un fallo o una respuesta perdida, vuelve a consultar el cobro antes de
-  repetir. Si cambió el resumen, prepara otra vez y espera un nuevo sí.
-- No hay movimiento bancario ni cobro al huésped por esta vía. La gestión de
-  la comisión no equivale a editar la reserva comisionada ni a cambiar su
+  anfitrión con el total de la estancia que paga el huésped. Cada fila trae la
+  comisión acordada (`comision`), lo abonado (`abonado`), lo devuelto
+  (`devuelto`), el cobro neto (`cobrada`), el saldo (`pendiente`), el ingreso
+  que reconoce (`ingreso`) y si `cuenta_como_ingreso`. `estado_comision:
+  pending` filtra `desde`/`hasta` por salida (vencimiento) y su total es la
+  suma de saldos; `paid`, por la fecha del último abono, y su total suma el
+  neto de cada reserva. `solo_vencidas: true` limita a salidas anteriores a
+  hoy y se usa solo con `pending`. `total` incluye todas las coincidencias
+  aunque la lista esté truncada.
+- Un abono parcial deja la comisión pendiente con saldo: `estado_comision`
+  sigue en `pending`, `cobrada` es lo recibido, `pendiente` es lo que falta y
+  `fecha_cobro` llega vacía hasta que se cobre todo. Las fechas de cada abono
+  están en `movimientos`.
+- Filtrando por `reserva_comisionada_id`, la consulta trae también
+  `movimientos`: los últimos veinte de esa reserva, anulados incluidos con su
+  `motivo`; `movimientos_truncados: true` avisa que hay más. Para lo cobrado
+  entre dos fechas según la fecha de cada movimiento, usa
+  `deudas.comisionadas_cobradas`.
+- Para registrar un movimiento, identifica primero la reserva y usa
+  `preparar_gestion_de_comision_comisionada` con `reserva_comisionada_id` y
+  una `operacion`:
+  - `registrar`: abona todo el saldo, lo acordado menos lo cobrado neto;
+    también en una cancelada o no presentada, si el propietario pagó después.
+    No lleva monto. En una cancelada o no presentada, `pendiente` es cero
+    porque nada es exigible, pero `registrar` y `abonar` aceptan igual hasta
+    lo acordado menos lo cobrado neto.
+  - `abonar`: un abono parcial; requiere `monto_centavos`, que no puede
+    superar lo acordado menos lo cobrado neto.
+  - `devolver`: dinero que el anfitrión devolvió al propietario; requiere
+    `monto_centavos`, que no puede superar el cobro neto.
+  - `anular`: invalida un movimiento registrado por error. Requiere `motivo`
+    (de 3 a 500 caracteres; pregúntalo, no lo inventes) y el `movimiento_id`
+    tomado de `movimientos`; solo se omite si hay un único movimiento vigente.
+    No lleva fecha, monto ni nota. Anular no devuelve dinero: si el dinero
+    volvió al propietario, es `devolver`.
+
+  Registrar, abonar y devolver requieren `fecha_cobro`, la fecha real del
+  movimiento: no la elijas por el anfitrión ni la sustituyas por hoy; nunca es
+  futura. Admiten una `nota` opcional de hasta 500 caracteres. Ya no existe
+  `corregir`: para cambiar la fecha o el importe de un movimiento, anúlalo con
+  motivo y vuelve a registrarlo, dos operaciones con su propio sí.
+- Presenta el antes y el después económicos (`resumen.antes` y
+  `resumen.despues`), el movimiento (`resumen.movimiento`), las
+  `consecuencias` y, si `cambia_propietario` es `true`, que la reserva queda
+  asociada al propietario actual de la propiedad: ocurre al anular el último
+  movimiento de una estancia futura. `resumen.movimientos` lista los
+  movimientos vigentes, hasta veinte, con `movimientos_truncados`. Con
+  `lista_para_confirmar: true`, espera su confirmación explícita y llama
+  `gestionar_comision_comisionada` solo con `firma` y `confirmado: true`. La
+  firma es de un uso y caduca en treinta minutos. Si cambió el resumen,
+  prepara otra vez y espera un nuevo sí.
+- **Respuesta perdida.** El resumen trae `operacion_id`; consérvalo. Si se
+  pierde la respuesta de un registro, abono o devolución, prepara de nuevo con
+  el mismo `operacion_id`, la misma operación, la misma `fecha_cobro` y, al
+  abonar o devolver, el mismo `monto_centavos`; si omites `nota`, se conserva
+  la guardada. Si el movimiento ya existe, el resumen trae `recuperacion:
+  true` y confirmar devuelve ese mismo movimiento, sin duplicarlo; sigue
+  haciendo falta la firma nueva y el sí. Con datos distintos, Booked rehúsa.
+  Para un movimiento nuevo, omite `operacion_id` y Booked genera uno: no
+  reutilices el de otro ni lo inventes. Si se pierde la respuesta de una
+  anulación, consulta `comisiones_de_reservas_comisionadas` con
+  `reserva_comisionada_id` antes de repetir y mira `movimientos` aunque la lista
+  `comisiones` llegue vacía.
+- Lo cobrado cuenta en la fecha de cada abono y las devoluciones restan en la
+  suya. En una cancelada o no presentada, la comisión que se conserva cuenta
+  como ingreso desde la cancelación (la llegada, si no se presentó) o desde el
+  abono, si es posterior.
+- Una reserva comisionada con movimientos vigentes no se puede eliminar ni
+  cambiar de propietario o de propiedad.
+- No hay movimiento bancario ni cobro al huésped por esta vía: no se mueve
+  dinero, no se generan recibos ni se envían mensajes. La gestión de la
+  comisión no equivale a editar la reserva comisionada ni a cambiar su
   importe pactado.
 
 Consultar y preparar requieren `brokered:read` y `finance:read`; ejecutar
@@ -1030,8 +1092,8 @@ comisionada, ni este flujo el de una administrada.
 2. Llama `preparar_cancelacion_de_reserva_comisionada` con
    `reserva_comisionada_id`. No cambia nada. Devuelve `resumen.antes` y
    `resumen.despues` —estado de la reserva, comisión acordada (`comision`),
-   comisión exigible (`pendiente`), comisión cobrada (`cobrada`),
-   `fecha_cobro` y si `cuenta_como_ingreso`—, `resumen.cambia_propietario`,
+   comisión exigible (`pendiente`), cobro neto (`cobrada`), `abonado`,
+   `devuelto`, `ingreso`, `fecha_cobro` y si `cuenta_como_ingreso`—, `resumen.cambia_propietario`,
    `consecuencias`, `impedimentos` y `avisos`.
 3. Lo que venga en `impedimentos` se cuenta, no se confirma: la reserva ya está
    cancelada, ya fue completada, está marcada como no presentado, o es una
@@ -1060,11 +1122,13 @@ Qué hace cancelar:
 - Sin cobro registrado, la comisión deja de ser exigible: `pendiente` queda en
   cero, sale de las cuentas por cobrar y, si contaba como ingreso de la
   estancia, deja de contar; el importe acordado (`comision`) se conserva.
-- Una comisión ya cobrada sigue cobrada: cancelar no devuelve dinero ni anula
-  el cobro, aunque, si contaba como ingreso de la estancia, deja de contar.
-  Revertir el cobro es otra operación, con
-  `preparar_gestion_de_comision_comisionada` (`operacion: anular`) y su propio
-  sí; no la encadenes por tu cuenta.
+- Lo ya cobrado sigue cobrado: cancelar no devuelve dinero ni anula
+  movimientos. El cobro neto se conserva como ingreso retenido desde la
+  cancelación y, si el cobro era parcial, el saldo deja de ser exigible.
+  Devolver dinero al propietario es otra operación,
+  `preparar_gestion_de_comision_comisionada` con `operacion: devolver`; un
+  movimiento registrado por error se anula con `operacion: anular` y motivo.
+  Cada una lleva su propio sí; no las encadenes por tu cuenta.
 - No envía correos ni mensajes y no mueve dinero.
 
 Preparar requiere `brokered:read` y `finance:read`; cancelar requiere además
