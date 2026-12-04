@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —168 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —170 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.
@@ -159,7 +159,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    El reparto del costo de un contrato entre sus pagadores requiere el [PR #1023](https://github.com/ruizbjaime/booked/pull/1023): comprueba que `gestionar_reparto_de_nomina` existe y que `ver_contrato` devuelve `reparto`.
    El precio acordado y los ajustes manuales requieren el [PR #1026](https://github.com/ruizbjaime/booked/pull/1026): comprueba que existen `preparar_gestion_de_ajustes_de_reserva` y `gestionar_ajustes_de_reserva`, que `preparar_edicion_de_reserva` acepta `precio_acordado` y `ajustes`, y que el desglose de `ver_reserva` trae `origen` y `ajuste_id`.
    El medio de pago real de cada pago requiere el [PR #1031](https://github.com/ruizbjaime/booked/pull/1031): comprueba que existen `preparar_correccion_de_medio_de_pago` y `corregir_medio_de_pago`, que `preparar_pago_de_reserva` y `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y `referencia`, y que los pagos de `ver_reserva` traen `medio`, `medio_origen` y `medio_corregido`.
-   `tools/list` debe devolver las 168 herramientas en una sola página. Actualizar solo el plugin no
+   La cancelación de reservas comisionadas requiere el [PR #1036](https://github.com/ruizbjaime/booked/pull/1036): comprueba que existen `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` y que el consentimiento ofrece «Cancelar reservas comisionadas» (`brokered:cancel`).
+   `tools/list` debe devolver las 170 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,
@@ -364,6 +365,44 @@ vuelve a autorizar OAuth con «Crear reservas comisionadas» (`brokered:create`)
 y `brokered:read`, `finance:read` y `contacts:read`. La integración debe incluir
 la propiedad en su alcance comisionado; autorizar propiedades administradas no
 concede acceso a las comisionadas. Actualizar el plugin no concede estos permisos.
+
+## Cancelar reservas comisionadas
+
+`preparar_cancelacion_de_reserva_comisionada` recibe como
+`reserva_comisionada_id` el `id` de `reservas_comisionadas` o el
+`reserva_comisionada_id` de `comisiones_de_reservas_comisionadas`; nunca el id
+de una reserva administrada, que se cancela con `cancelar_reserva`. No cambia
+nada: muestra el antes y el después de la reserva y de su comisión (acordada,
+exigible y cobrada, con su fecha de cobro y si cuenta como ingreso), si la
+reserva pasará al propietario actual de la propiedad, las consecuencias y los
+impedimentos. No se cancela una reserva ya cancelada, completada o marcada como
+no presentado, ni una estancia confirmada o en curso cuya hora de salida ya
+pasó. Sin «Cancelar reservas comisionadas» (`brokered:cancel`) o con las
+escrituras apagadas, la preparación devuelve el resumen con un aviso y sin
+firma.
+
+Tras leer el resumen completo y recibir el sí explícito del anfitrión,
+`cancelar_reserva_comisionada` recibe solo `firma` y `confirmado: true` y
+devuelve el estado final y la comisión exigible. La firma es de un solo uso y
+caduca a los treinta minutos. Si la reserva, su comisión, su cobro, su
+propietario o los permisos cambiaron desde la preparación, Booked rehúsa:
+vuelve a preparar. Si se pierde la respuesta, consulta `reservas_comisionadas`
+antes de repetir.
+
+Cancelar libera las noches y conserva la reserva y la comisión acordada como
+historial. Sin cobro registrado, la comisión deja de ser exigible: su saldo
+exigible queda en cero, sale de las cuentas por cobrar y, si contaba como
+ingreso de la estancia, deja de contar. Una comisión ya cobrada sigue cobrada; cancelar no devuelve dinero ni
+anula el cobro, que se revierte aparte con
+`preparar_gestion_de_comision_comisionada`. No se envían correos ni mensajes.
+
+Primero debe desplegarse el [PR #1036 del servidor](https://github.com/ruizbjaime/booked/pull/1036)
+y estar habilitado `INTEGRATION_WRITES_ENABLED=true`. Preparar requiere
+`brokered:read` y `finance:read`; cancelar añade «Cancelar reservas
+comisionadas» (`brokered:cancel`), un permiso nuevo: emite un token aparte o
+vuelve a autorizar OAuth seleccionándolo. La integración debe incluir la
+propiedad en su alcance comisionado. Actualizar el plugin no concede este
+permiso.
 
 ## Retener o devolver tras cancelar
 
@@ -596,6 +635,7 @@ amplía las autorizaciones vigentes.
 | Flujo | Lectura, preparación y escritura | Alcance y límites |
 | --- | --- | --- |
 | Cobrar comisiones de reservas comisionadas | `comisiones_de_reservas_comisionadas`, `preparar_gestion_de_comision_comisionada` y `gestionar_comision_comisionada` | Pendientes por vencimiento (salida) y cobros por fecha efectiva. Registra, corrige o anula el cobro ya realizado, sin modificar la comisión pactada ni transferir dinero. |
+| Cancelar reservas comisionadas | `reservas_comisionadas`, `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` | Cancela una reserva comisionada que aún admite cancelación. Sin cobro, la comisión deja de ser exigible y conserva su importe acordado; una cobrada sigue cobrada. No devuelve dinero, no anula cobros ni envía nada. |
 | Gestionar trabajadores ocasionales | `trabajadores_ocasionales`, `gestionar_trabajador_ocasional` | Consulta fichas de todo el anfitrión e historial o saldos por propiedades autorizadas; crea, edita (también activa o desactiva) o elimina fichas, conservando su historial. El trabajo y su pago se registran por separado mediante `gestionar_gasto` y `gestionar_pago_de_gasto`. |
 | Renovar un contrato de nómina | `ver_contrato`, `gestionar_vigencia_de_contrato` | Renueva un contrato fijo activo o lo convierte a indefinido. Terminar contratos, modificar salarios o añadir y quitar pagadores requiere el panel. |
 | Cambiar el reparto de un contrato entre sus pagadores | `ver_contrato`, `gestionar_reparto_de_nomina` | Fija desde un mes el porcentaje del costo que asume cada pagador del contrato, o elimina la vigencia de ese mes. Re-asienta los períodos calculados del rango; un período pagado lo impide y las prestaciones pagadas conservan su reparto. No cambia el empleador legal ni quién es pagador. |
@@ -617,6 +657,7 @@ Selecciona exclusivamente los permisos necesarios para cada flujo:
 | Flujo | Lecturas | Escrituras |
 | --- | --- | --- |
 | Comisiones de reservas comisionadas | `brokered:read`, `finance:read` | `brokered:commission_payments` |
+| Cancelación de reservas comisionadas | `brokered:read`, `finance:read` | `brokered:cancel` |
 | Trabajadores ocasionales | `occasional_workers:read`; historial y pendientes añaden `finance:read`, `properties:read` | `occasional_workers:manage` para fichas, `finance:expenses` o `finance:expense_payments` para sus gastos y pagos (con las lecturas económicas y de propiedades) |
 | Vigencia y reparto de contratos | `finance:read`, `payroll:read` | `payroll:contract_validity` |
 | TRA | `compliance:read` | `compliance:capture`, `tra:submit`, `tra:reconcile`, según la acción |
@@ -697,7 +738,7 @@ actualizar el plugin no concede permisos.
 
 ## Lectura y escritura
 
-Noventa y tres herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
+Noventa y cuatro herramientas solo leen. `cotizar` y `cotizar_conjunto` calculan un
 precio; no apartan fechas. Si la estancia no cumple la estadía mínima, el
 asistente lo avisa antes del mensaje y cotiza igual: la excepción se acepta al
 guardar la cotización o crear la reserva. Requiere el
@@ -743,6 +784,7 @@ Cada herramienta de escritura tiene su permiso en Booked.
 | `eliminar_bloqueo` | Eliminar bloqueos | Borra un bloqueo manual tras preparar sin firma, explicar las consecuencias y recibir confirmación explícita; nunca uno importado. |
 | `crear_reserva_manual` | Crear reservas manuales | Crea una reserva pendiente por Directo o el canal del sitio público, sin registrar pagos. |
 | `crear_reserva_comisionada` | Crear reservas comisionadas (`brokered:create`) | Crea una reserva pendiente o confirmada en una propiedad comisionada tras preparar y confirmar huésped, estancia, importes y comisión; no registra pagos ni cobros de comisión. |
+| `cancelar_reserva_comisionada` | Cancelar reservas comisionadas (`brokered:cancel`) | Cancela una reserva comisionada tras preparar y confirmar el antes y el después de su comisión; conserva el historial, no devuelve dinero, no anula cobros registrados ni envía nada. |
 | `cancelar_reserva` | Cancelar reservas | Cancela una reserva directa o del sitio público, conservando su historial. |
 | `eliminar_reserva` | Eliminar reservas | Archiva una reserva ya cancelada y sin retención. |
 | `registrar_retencion_o_devolucion` | Retener o devolver pagos de cancelaciones (`bookings:settle_cancellation`) | Registra, tras preparar y confirmar, si el anfitrión retiene o devuelve lo cobrado de una reserva cancelada o no presentada, o el neto que liquidó el canal; en un conjunto cancelado, retiene todo lo retenible de sus cabañas; no transfiere dinero. |
@@ -815,7 +857,8 @@ el borrado. Si el resumen cambia o la firma caduca, vuelve a preparar y a pedir
 confirmación.
 
 Las reservas se preparan antes con una herramienta que no escribe
-(`preparar_reserva_manual`, `preparar_reserva_comisionada`, `preparar_gestion_de_reserva`,
+(`preparar_reserva_manual`, `preparar_reserva_comisionada`,
+`preparar_cancelacion_de_reserva_comisionada`, `preparar_gestion_de_reserva`,
 `preparar_retencion_o_devolucion`, `preparar_conversion_de_bloqueo`,
 `preparar_conversion_de_cotizacion`, `preparar_edicion_de_reserva`,
 `preparar_cambio_de_estado_de_reserva`, `preparar_pago_de_reserva`,
@@ -855,6 +898,7 @@ permiso de escritura de cada herramienta, se exigen estas lecturas acompañantes
 | `editar_bloqueo`, `eliminar_bloqueo` | «Propiedades» (`properties:read`) y «Bloqueos» (`blocks:read`). |
 | `crear_reserva_manual` | «Propiedades» (`properties:read`) y «Cotizar estancias» (`pricing:read`). |
 | `crear_reserva_comisionada` | «Reservas comisionadas» (`brokered:read`), «Importes y pagos» (`finance:read`) y «Consultar contactos» (`contacts:read`). |
+| `cancelar_reserva_comisionada` | «Reservas comisionadas» (`brokered:read`) e «Importes y pagos» (`finance:read`). |
 | `cancelar_reserva`, `eliminar_reserva` | «Propiedades» (`properties:read`) y «Reservas» (`bookings:read`). |
 | `registrar_retencion_o_devolucion` | «Propiedades» (`properties:read`), «Reservas» (`bookings:read`) e «Importes y pagos» (`finance:read`); en un conjunto, además «Reservas de conjunto» (`groups:manage`). |
 | `convertir_bloqueo_en_reserva` | «Bloqueos» (`blocks:read`) y «Cotizar estancias» (`pricing:read`). |

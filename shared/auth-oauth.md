@@ -19,7 +19,7 @@
   acción: «Guardar cotizaciones», «Cambiar el estado de cotizaciones»,
   «Editar cotizaciones», «Convertir cotizaciones en reservas», «Crear
   bloqueos», «Editar bloqueos», «Eliminar bloqueos», «Crear reservas manuales», «Crear reservas
-  comisionadas», «Cancelar reservas»,
+  comisionadas», «Cancelar reservas comisionadas», «Cancelar reservas»,
   «Eliminar reservas», «Retener o devolver pagos de cancelaciones»,
   «Convertir bloqueos en reservas», «Editar reservas», «Cambiar el estado de
   reservas», «Registrar pagos», «Anular pagos», «Agregar acompañantes»,
@@ -42,7 +42,9 @@
   convertir una antigua sin precio guardado, también «Cotizar estancias».
 - **Nuevos flujos del anfitrión.** Las comisiones comisionadas requieren
   «Reservas comisionadas» e «Importes y pagos»; registrar, corregir o anular
-  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`).
+  su cobro añade «Gestionar cobros de comisiones» (`brokered:commission_payments`),
+  y cancelar una reserva comisionada, «Cancelar reservas comisionadas»
+  (`brokered:cancel`), permiso nuevo que una credencial anterior no trae.
   Consultar un contrato requiere «Importes y pagos» y «Nómina por trabajador»;
   renovarlo, convertirlo o cambiar el reparto de su costo entre pagadores añade
   «Vigencia y reparto de contratos laborales» (`payroll:contract_validity`). Las fichas ocasionales requieren «Trabajadores
