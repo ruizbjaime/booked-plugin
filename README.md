@@ -160,6 +160,7 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    El precio acordado y los ajustes manuales requieren el [PR #1026](https://github.com/ruizbjaime/booked/pull/1026): comprueba que existen `preparar_gestion_de_ajustes_de_reserva` y `gestionar_ajustes_de_reserva`, que `preparar_edicion_de_reserva` acepta `precio_acordado` y `ajustes`, y que el desglose de `ver_reserva` trae `origen` y `ajuste_id`.
    El medio de pago real de cada pago requiere el [PR #1031](https://github.com/ruizbjaime/booked/pull/1031): comprueba que existen `preparar_correccion_de_medio_de_pago` y `corregir_medio_de_pago`, que `preparar_pago_de_reserva` y `preparar_pago_de_conjunto` aceptan `metodo_pago_id`, `procesador` y `referencia`, y que los pagos de `ver_reserva` traen `medio`, `medio_origen` y `medio_corregido`.
    La cancelación de reservas comisionadas requiere el [PR #1036](https://github.com/ruizbjaime/booked/pull/1036): comprueba que existen `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` y que el consentimiento ofrece «Cancelar reservas comisionadas» (`brokered:cancel`).
+   Los movimientos de cobro de comisiones requieren el [PR #1040](https://github.com/ruizbjaime/booked/pull/1040): comprueba que `preparar_gestion_de_comision_comisionada` acepta `operacion` `registrar`, `abonar`, `devolver` o `anular` (sin `corregir`), `monto_centavos`, `motivo`, `movimiento_id` y `operacion_id`, que su resumen trae `movimientos` y `movimientos_truncados`, y que `deudas.comisionadas_cobradas` trae `abonado` y `devuelto`.
    `tools/list` debe devolver las 170 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
@@ -366,6 +367,50 @@ y `brokered:read`, `finance:read` y `contacts:read`. La integración debe inclui
 la propiedad en su alcance comisionado; autorizar propiedades administradas no
 concede acceso a las comisionadas. Actualizar el plugin no concede estos permisos.
 
+## Cobrar comisiones de reservas comisionadas
+
+El cobro de la comisión de una reserva comisionada es un historial de
+movimientos: abonos del propietario y devoluciones al propietario, cada uno
+con su fecha. `preparar_gestion_de_comision_comisionada` recibe
+`reserva_comisionada_id` y una `operacion`:
+
+| Operación | Qué registra | Datos |
+| --- | --- | --- |
+| `registrar` | Un abono por todo el saldo: lo acordado menos lo cobrado neto, también en una reserva cancelada o no presentada | `fecha_cobro`; `nota` opcional |
+| `abonar` | Un abono parcial; la comisión queda pendiente con saldo | `fecha_cobro`, `monto_centavos` (no más que lo acordado menos lo cobrado neto, también en una cancelada o no presentada, aunque su `pendiente` sea cero); `nota` opcional |
+| `devolver` | Dinero que el anfitrión devolvió al propietario | `fecha_cobro`, `monto_centavos` (no más que el cobro neto); `nota` opcional |
+| `anular` | Invalida un movimiento registrado por error; queda en el historial como anulado | `motivo` y `movimiento_id`, que solo se omite si hay un único movimiento vigente |
+
+`corregir` ya no existe: para cambiar la fecha o el importe de un movimiento,
+se anula con motivo y se registra de nuevo. La fecha es la real del
+movimiento y nunca futura. La preparación no cambia nada: muestra el antes y
+el después (`comision`, `abonado`, `devuelto`, `cobrada`, `pendiente`,
+`ingreso`), el movimiento, los movimientos vigentes (`movimientos`, hasta
+veinte, con `movimientos_truncados`), las consecuencias y si la reserva pasa al
+propietario actual. Tras el sí explícito del anfitrión,
+`gestionar_comision_comisionada` recibe solo `firma` y `confirmado: true`.
+
+El resumen trae `operacion_id`. Si se pierde la respuesta de un registro,
+abono o devolución, se prepara de nuevo con el mismo `operacion_id` y los
+mismos datos (si se omite `nota`, se conserva la guardada): si el movimiento ya
+existe, `recuperacion: true` y confirmar devuelve el mismo movimiento sin
+duplicarlo; un movimiento nuevo omite `operacion_id` y Booked genera uno.
+`comisiones_de_reservas_comisionadas` filtra los pendientes por
+salida y los cobrados por la fecha del último abono; filtrada por
+`reserva_comisionada_id`, trae los últimos veinte movimientos de la reserva,
+anulados incluidos con su motivo. Lo cobrado cuenta en la fecha de cada abono
+y las devoluciones restan en la suya (`deudas.comisionadas_cobradas`, con
+`abonado` y `devuelto`). La comisión que se conserva de una reserva cancelada o
+no presentada cuenta como ingreso en `ingresos_del_ano` desde la cancelación
+(o la llegada) o desde el abono, si es posterior. Una reserva con movimientos
+vigentes no se puede eliminar ni cambiar de propietario o de propiedad. No se
+mueve dinero, no se generan recibos ni se envían mensajes.
+
+Requiere el [PR #1040 del servidor](https://github.com/ruizbjaime/booked/pull/1040).
+Preparar requiere `brokered:read` y `finance:read`; confirmar añade «Gestionar
+cobros de comisiones» (`brokered:commission_payments`), el mismo permiso de
+antes: una credencial que ya lo tenía no necesita reconectar.
+
 ## Cancelar reservas comisionadas
 
 `preparar_cancelacion_de_reserva_comisionada` recibe como
@@ -373,7 +418,8 @@ concede acceso a las comisionadas. Actualizar el plugin no concede estos permiso
 `reserva_comisionada_id` de `comisiones_de_reservas_comisionadas`; nunca el id
 de una reserva administrada, que se cancela con `cancelar_reserva`. No cambia
 nada: muestra el antes y el después de la reserva y de su comisión (acordada,
-exigible y cobrada, con su fecha de cobro y si cuenta como ingreso), si la
+exigible, abonada, devuelta, cobrada neta e ingreso, con su fecha de cobro y si
+cuenta como ingreso), si la
 reserva pasará al propietario actual de la propiedad, las consecuencias y los
 impedimentos. No se cancela una reserva ya cancelada, completada o marcada como
 no presentado, ni una estancia confirmada o en curso cuya hora de salida ya
@@ -392,9 +438,12 @@ antes de repetir.
 Cancelar libera las noches y conserva la reserva y la comisión acordada como
 historial. Sin cobro registrado, la comisión deja de ser exigible: su saldo
 exigible queda en cero, sale de las cuentas por cobrar y, si contaba como
-ingreso de la estancia, deja de contar. Una comisión ya cobrada sigue cobrada; cancelar no devuelve dinero ni
-anula el cobro, que se revierte aparte con
-`preparar_gestion_de_comision_comisionada`. No se envían correos ni mensajes.
+ingreso de la estancia, deja de contar. Lo ya cobrado sigue cobrado y se
+conserva como ingreso retenido desde la cancelación; si el cobro era parcial,
+el saldo deja de ser exigible. Cancelar no devuelve dinero ni anula
+movimientos: una devolución al propietario se registra aparte con
+`preparar_gestion_de_comision_comisionada` (`operacion: devolver`). No se
+envían correos ni mensajes.
 
 Primero debe desplegarse el [PR #1036 del servidor](https://github.com/ruizbjaime/booked/pull/1036)
 y estar habilitado `INTEGRATION_WRITES_ENABLED=true`. Preparar requiere
@@ -634,7 +683,7 @@ amplía las autorizaciones vigentes.
 
 | Flujo | Lectura, preparación y escritura | Alcance y límites |
 | --- | --- | --- |
-| Cobrar comisiones de reservas comisionadas | `comisiones_de_reservas_comisionadas`, `preparar_gestion_de_comision_comisionada` y `gestionar_comision_comisionada` | Pendientes por vencimiento (salida) y cobros por fecha efectiva. Registra, corrige o anula el cobro ya realizado, sin modificar la comisión pactada ni transferir dinero. |
+| Cobrar comisiones de reservas comisionadas | `comisiones_de_reservas_comisionadas`, `preparar_gestion_de_comision_comisionada` y `gestionar_comision_comisionada` | Pendientes por vencimiento (salida) y cobros netos por fecha del último abono, con el historial de movimientos de cada reserva. Registra el saldo, abonos parciales y devoluciones, o anula con motivo un movimiento erróneo, sin modificar la comisión pactada ni transferir dinero. |
 | Cancelar reservas comisionadas | `reservas_comisionadas`, `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` | Cancela una reserva comisionada que aún admite cancelación. Sin cobro, la comisión deja de ser exigible y conserva su importe acordado; una cobrada sigue cobrada. No devuelve dinero, no anula cobros ni envía nada. |
 | Gestionar trabajadores ocasionales | `trabajadores_ocasionales`, `gestionar_trabajador_ocasional` | Consulta fichas de todo el anfitrión e historial o saldos por propiedades autorizadas; crea, edita (también activa o desactiva) o elimina fichas, conservando su historial. El trabajo y su pago se registran por separado mediante `gestionar_gasto` y `gestionar_pago_de_gasto`. |
 | Renovar un contrato de nómina | `ver_contrato`, `gestionar_vigencia_de_contrato` | Renueva un contrato fijo activo o lo convierte a indefinido. Terminar contratos, modificar salarios o añadir y quitar pagadores requiere el panel. |
@@ -713,7 +762,8 @@ y resultados sin paginar reservas ni sumar a mano:
 | `eventos_locales` | Ferias, festivales y fiestas del destino, con la estancia que el sitio propone | «Calendario» (`calendar:read`) |
 | `cumplimiento_tra_sire` | Qué falta reportar a la TRA o al SIRE, en estados y conteos, nunca identidades | «Cumplimiento TRA/SIRE» (`compliance:read`) |
 
-`deudas` añade la antigüedad de lo que le deben y las comisiones ya cobradas.
+`deudas` añade la antigüedad de lo que le deben y las comisiones cobradas:
+abonos menos devoluciones, cada uno en la fecha de su movimiento.
 Teléfono, cumpleaños y origen de los huéspedes llegan solo con «Consultar
 contactos» (`contacts:read`), y los importes de las herramientas de reservas y
 huéspedes, con «Importes y pagos». La nómina viaja en totales y por concepto;

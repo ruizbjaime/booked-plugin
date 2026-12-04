@@ -3,6 +3,44 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.42.0 — 2026-12-04
+
+- El cobro de la comisión de una reserva comisionada pasa a ser un historial de
+  movimientos. `preparar_gestion_de_comision_comisionada` y
+  `gestionar_comision_comisionada` admiten `registrar` (abona el saldo: lo
+  acordado menos lo cobrado neto, también en una cancelada o no presentada),
+  `abonar` (abono parcial, con `monto_centavos`), `devolver` (devolución al
+  propietario, con `monto_centavos`) y `anular` (invalida un movimiento
+  erróneo; exige `motivo` y `movimiento_id`, que solo se omite si hay un único
+  movimiento vigente). **`corregir` desaparece:** para cambiar la fecha o el
+  importe de un movimiento se anula con motivo y se registra de nuevo.
+- El resumen trae `operacion_id`, el `movimiento`, los movimientos vigentes
+  (`movimientos`, hasta veinte, con `movimientos_truncados`) y
+  `recuperacion`. Si se pierde la respuesta de un registro, abono o devolución,
+  preparar de nuevo con el mismo `operacion_id` y los mismos datos recupera el
+  movimiento sin duplicarlo; una `nota` omitida conserva la guardada.
+- Las filas de comisión traen `abonado`, `devuelto` e `ingreso`. Un abono
+  parcial deja la comisión pendiente con saldo. `comisiones_de_reservas_comisionadas`
+  filtra los cobrados por la fecha del último abono, suma el neto de cada
+  reserva y, filtrada por `reserva_comisionada_id`, devuelve sus últimos veinte
+  movimientos, anulados incluidos con su motivo. `deudas.comisionadas_cobradas`
+  cuenta abonos menos devoluciones en la fecha de cada movimiento, con
+  `abonado` y `devuelto`.
+- La comisión que se conserva de una reserva cancelada o no presentada cuenta
+  como ingreso en `ingresos_del_ano` desde la cancelación (o la llegada) o desde
+  el abono, si es posterior; una devolución posterior resta en su fecha.
+  Cancelar una comisionada cobrada ya no le quita el ingreso: lo cobrado se
+  conserva como ingreso retenido. Una reserva con movimientos vigentes no se
+  puede eliminar ni cambiar de propietario o de propiedad. No se mueve dinero,
+  no se generan recibos ni se envían mensajes.
+- Actualizados la skill, las guías de permisos y el README. Sin herramientas
+  ni permisos nuevos: el inventario sigue en 170 herramientas (94 de lectura y
+  76 de escritura). Requiere el backend del
+  [PR #1040 de Booked](https://github.com/ruizbjaime/booked/pull/1040), desplegado.
+  **No hace falta reconectar:** «Gestionar cobros de comisiones»
+  (`brokered:commission_payments`) es el mismo permiso, solo cambia su
+  descripción. Manifiestos y marketplace en 0.42.0.
+
 ## 0.41.0 — 2026-12-04
 
 - Documenta las herramientas nuevas `preparar_cancelacion_de_reserva_comisionada`
