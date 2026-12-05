@@ -2276,6 +2276,26 @@ un módulo está deshabilitado, no lo informes como pendiente.
   consultar el intento y prepara una nueva conciliación antes de confirmar.
   Ante un envío parcial, revisa los comprobantes de cada huésped y ten presente
   que la alerta crítica llega a administración. No supongas que falló ni repitas si se desconoce.
+- **Identidad y reporte manual en MinCIT.** Pide la nacionalidad explícita
+  y el tipo documental real. Un PEP y un PPT son documentos distintos. Para
+  ciudades, recoge la ciudad concreta. Usa los motivos de exclusión que
+  devuelve Booked para decidir qué dato falta corregir.
+  Si un huésped usa PPT o salvoconducto sin literal TRA, la captura puede
+  estar completa y la estancia requerir reporte manual. Consulta
+  `detalle.tra.requiere_reporte_manual` y el motivo `manual_portal_required`.
+  Con la llegada confirmada, pide al anfitrión que compruebe en el portal
+  qué huéspedes quedaron registrados. Para cada ficha con
+  `declarable_portal_manual: true`, prepara `conciliar_tra` con
+  `reserva_id` de la cabaña asignada, `registro_id`,
+  `resultado_externo: succeeded` y un `motivo` verificable de 10 a 1000
+  caracteres. El ID remoto es opcional. Usa exactamente uno de los
+  identificadores `registro_id` o `intento_id` según la operación.
+  Lee el resumen y espera el sí explícito antes de repetir con la firma y
+  `confirmado: true`. Una declaración deja constancia solo para ese huésped.
+  Consulta `reportado_portal_manual` antes de continuar con otra ficha.
+  El historial distingue `canal_resolucion: manual_portal` y
+  `sin_intento_http: true`. Los huéspedes pendientes siguen en el circuito
+  manual después de una declaración parcial.
 - **SIRE.** `exportar_sire` genera un TXT para carga manual (`movimiento`:
   `E` entrada, `S` salida, `ES` ambas). Lee también el aviso de salida
   anticipada. Exportar no transmite a Migración Colombia ni marca el reporte.
