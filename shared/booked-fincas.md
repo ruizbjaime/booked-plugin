@@ -2231,7 +2231,13 @@ un módulo está deshabilitado, no lo informes como pendiente.
   Consulta `reportado_portal_manual` antes de continuar con otra ficha.
   El historial distingue `canal_resolucion: manual_portal` y
   `sin_intento_http: true`. Los huéspedes pendientes siguen en el circuito
-  manual después de una declaración parcial.
+  manual después de una declaración parcial. En el resumen, lee
+  `reservas[].tra.estado_resumido` (por ejemplo, `reporte_manual` o
+  `enviado`) y `huespedes_por_registrar` dentro de ese mismo objeto TRA.
+  El contador `por_propiedad[].tra.reporte_manual` cuenta huéspedes. El
+  filtro `solo_pendientes` también tiene en cuenta las obligaciones SIRE.
+  Ante un rechazo, comunica el motivo recibido y vuelve a consultar el
+  detalle antes de preparar una nueva declaración.
 - **SIRE.** `exportar_sire` genera un TXT para carga manual (`movimiento`:
   `E` entrada, `S` salida, `ES` ambas). Lee también el aviso de salida
   anticipada. Exportar no transmite a Migración Colombia ni marca el reporte.
