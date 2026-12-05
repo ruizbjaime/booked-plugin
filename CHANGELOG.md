@@ -3,6 +3,11 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.45.0 — 2026-12-05
+
+- Documenta la captura de nacionalidad y documento y la gestión de estancias con PPT o salvoconducto sin literal TRA.
+- Explica cómo declarar el reporte manual de un huésped mediante `conciliar_tra`, conservar el historial y consultar qué fichas quedan pendientes.
+
 ## 0.44.0 — 2026-12-05
 
 - Documenta la confirmación de llegada por reserva y conjunto, el posible envío automático TRA y la recuperación de una respuesta perdida.
