@@ -2236,10 +2236,15 @@ un módulo está deshabilitado, no lo informes como pendiente.
   Consulta `reportado_portal_manual` antes de continuar con otra ficha.
   El historial distingue `canal_resolucion: manual_portal` y
   `sin_intento_http: true` para ese reclamo. Consulta las demás entradas
-  para saber si hubo envíos anteriores. Los huéspedes pendientes siguen en el circuito
+  para saber si hubo envíos anteriores. Si el valor es false y el historial
+  está incompleto, conserva la incertidumbre sobre el envío. En el circuito
+  manual, una ficha puede tener `captura_completa: true` y `listo: false`.
+  Los huéspedes pendientes siguen en el circuito
   manual después de una declaración parcial. En el resumen, lee
   `reservas[].tra.estado_resumido` (por ejemplo, `reporte_manual` o
   `enviado`) y `huespedes_por_registrar` dentro de ese mismo objeto TRA.
+  Si figura `en_revision` con cero huéspedes por registrar, revisa el
+  historial de las fichas antes de dar por cerrada la reserva.
   El contador `por_propiedad[].tra.reporte_manual` cuenta huéspedes. El
   filtro `solo_pendientes` también tiene en cuenta las obligaciones SIRE.
   Ante un rechazo, comunica el motivo recibido y vuelve a consultar el
