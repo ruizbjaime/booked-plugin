@@ -30,7 +30,7 @@ descansos y compensatorios, horas
 extras, recargos y novedades, sus períodos de nómina y el registro de su pago,
 y sus vacaciones, prima y cesantías. `cotizar` y
 `cotizar_conjunto` son un cálculo, no apartan fechas. Nada más crea, modifica
-ni cancela nada: el check-in y la salida los hace Booked a su hora, y revocar o
+ni cancela nada: Booked actualiza el estado de agenda a su hora y el anfitrión confirma la llegada efectiva, y revocar o
 corregir una retención o devolución ya registrada, devolver lo cobrado de un
 conjunto cancelado, anular un pago de conjunto, rotar o revocar un enlace de
 autogestión, fusionar contactos
@@ -351,8 +351,8 @@ Al contestar:
 - **La consulta resumida de TRA/SIRE llega en estados y conteos, nunca en identidades.**
   `cumplimiento_tra_sire` no trae nombres, documentos ni nacionalidades de los
   huéspedes: no los busques por otra herramienta. Un módulo en `null` es que la
-  propiedad no lo tiene activo, no que falte reportar; la TRA se debe desde el
-  check-in, y `en_revision` se verifica en el portal del MinCIT antes de
+  propiedad no lo tiene activo, no que falte reportar; la TRA se debe desde la
+  confirmación de llegada, y `en_revision` se verifica en el portal del MinCIT antes de
   reenviar.
 - **`trabajadores` y la nómina por trabajador solo llegan con «Nómina por
   trabajador» (`payroll:read`).** `trabajadores` no trae documento, EPS,
@@ -1442,8 +1442,15 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   con la configuración de hoy) o reabrir—; usa la que pidió el anfitrión. Vale en
   cualquier canal, importadas incluidas, y en un conjunto, cabaña por cabaña
   si el token alcanza el conjunto entero.
-  No cancela (`cancelar_reserva`) ni hace check-in o salida, que son
-  automáticos. No avisa al huésped ni a la plataforma.
+  Para confirmar la llegada efectiva usa `accion: confirmar_llegada` desde el día
+  de entrada. Una reserva confirmada pasa a en curso. Una reserva en curso o
+  completada conserva su estado. Para todas las cabañas usa
+  `preparar_cambio_de_estado_de_conjunto` y `cambiar_estado_de_conjunto`.
+  Se omiten canceladas y no presentadas y se conservan las llegadas ya selladas.
+  Lee las consecuencias y espera el sí explícito del anfitrión. Una cabaña con
+  envío automático TRA configurado y registros listos puede encolar su reporte.
+  El resultado confirma la llegada local. Si se pierde la respuesta, vuelve a
+  preparar la operación sin ejecutarla para comprobar qué llegadas quedan pendientes.
 - **Registrar un pago** (`preparar_pago_de_reserva` →
   `registrar_pago_de_reserva`): un pago que el anfitrión **ya recibió**, en una
   reserva de cualquier canal —también una convertida desde un bloqueo de
@@ -2184,12 +2191,22 @@ un módulo está deshabilitado, no lo informes como pendiente.
   para editar. La consulta de una cabaña con alcance parcial puede devolver
   `captura: null`. Para envío y exportación usa la reserva de la cabaña.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
-  configurada, la llegada realizada y los registros completos sin revisión.
-  Debe haber exactamente un titular.
+  configurada, la llegada confirmada y los registros completos sin revisión.
+  Debe haber exactamente un titular y estar cubierto el aforo y el directorio.
+  Consulta `detalle.llegada_confirmada` y `detalle.llegada_confirmada_el`.
+  El resumen incluye `reservas[].llegada_confirmada`. Con TRA activa, la
+  confirmación hace el reporte exigible. Consulta `detalle.tra.puede_enviar`
+  y comunica los motivos de `detalle.tra.bloqueos_envio` según su código y texto.
+  En Excel, `partially_reported` y `failed_api_attempt` explican por qué el lote
+  excluye una estancia. Comprueba qué registros siguen pendientes. Si el titular
+  ya figura en una plantilla, gestiona los pendientes en el portal del MinCIT.
   `encolado: true` no significa recibido; comprueba el estado con
   `detalle_tra_sire`. Una situación `en_revision` o intento `unknown` no
   autoriza a reenviar: verifica primero el resultado real en el portal del
-  MinCIT. Usa `conciliar_tra` con el `intento_id`, `resultado_externo` y
+  MinCIT. En el intento, lee `conciliable`, `clase` y `motivo`, incluso si su
+  estado histórico figura como fallido. Si el motivo es una discrepancia de
+  RNT entre titular y acompañante, solo se admite `succeeded` después de
+  verificar el registro externo y el ID remoto es opcional. Usa `conciliar_tra` con el `intento_id`, `resultado_externo` y
   `motivo` que se comprobó, y el `remote_registration_id` confirmado cuando
   se requiera para éxito. Si otra persona ya registró una verificación, vuelve a
   consultar el intento y prepara una nueva conciliación antes de confirmar.

@@ -3,6 +3,11 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.44.0 — 2026-12-05
+
+- Documenta la confirmación de llegada por reserva y conjunto, el posible envío automático TRA y la recuperación de una respuesta perdida.
+- Incorpora los campos de llegada, los motivos de bloqueo por modo y la conciliación de resultados TRA históricos en las guías de los tres paquetes.
+
 ## 0.43.0 — 2026-12-04
 
 - Documenta las herramientas nuevas `preparar_enlace_de_autogestion` (lectura)
