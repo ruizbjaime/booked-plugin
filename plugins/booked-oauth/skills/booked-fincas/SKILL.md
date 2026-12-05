@@ -2283,7 +2283,12 @@ un módulo está deshabilitado, no lo informes como pendiente.
   Si un huésped usa PPT o salvoconducto sin literal TRA, la captura puede
   estar completa y la estancia requerir reporte manual. Consulta
   `detalle.tra.requiere_reporte_manual` y el motivo `manual_portal_required`.
-  Con la llegada confirmada, pide al anfitrión que compruebe en el portal
+  Comprueba también el estado de la reserva, `exigible` y `bloqueos_envio`.
+  Omite el reporte de reservas canceladas o no presentadas. Si aparece
+  `historial_huerfano_en_revision: true`, pide revisar la reserva. Los
+  `intentos_huerfanos` carecen de huésped identificado y de conciliación
+  disponible. Con la llegada confirmada y la obligación vigente, pide al
+  anfitrión que compruebe en el portal
   qué huéspedes quedaron registrados. Para cada ficha con
   `declarable_portal_manual: true`, prepara `conciliar_tra` con
   `reserva_id` de la cabaña asignada, `registro_id`,
@@ -2294,7 +2299,8 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `confirmado: true`. Una declaración deja constancia solo para ese huésped.
   Consulta `reportado_portal_manual` antes de continuar con otra ficha.
   El historial distingue `canal_resolucion: manual_portal` y
-  `sin_intento_http: true`. Los huéspedes pendientes siguen en el circuito
+  `sin_intento_http: true` para ese reclamo. Consulta las demás entradas
+  para saber si hubo envíos anteriores. Los huéspedes pendientes siguen en el circuito
   manual después de una declaración parcial. En el resumen, lee
   `reservas[].tra.estado_resumido` (por ejemplo, `reporte_manual` o
   `enviado`) y `huespedes_por_registrar` dentro de ese mismo objeto TRA.
