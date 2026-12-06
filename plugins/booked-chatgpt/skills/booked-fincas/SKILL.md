@@ -2317,23 +2317,28 @@ un módulo está deshabilitado, no lo informes como pendiente.
   reservas con entradas o salidas pendientes. Consulta `detalle_tra_sire`
   para ver la evidencia de cada persona antes de preparar una operación.
   `declarado_sin_desglose` identifica una marca histórica de la reserva.
-  Conserva esa distinción al explicar qué movimientos se pueden acreditar.
+  Para cada movimiento, distingue una fecha que cambió desde la declaración
+  (`fecha_desactualizada`) de una ficha que se editó (`version_desactualizada`).
 - **Preparar el archivo.** En `exportar_sire`, indica `movimiento` con
   `E` para entrada, `S` para salida o `ES` para ambas. Usa `registro_ids`
   cuando el anfitrión seleccione personas concretas. Presenta
   `pares_previstos`, las fechas, la salida anticipada si corresponde y los
-  pendientes de la cabaña. Explica también los excluidos y los pendientes del
-  conjunto o de otras cabañas usando los conteos disponibles. Un mismo archivo puede contener solo la salida
+  pendientes de la cabaña. Antes de confirmar y después de ejecutar, revisa
+  `excluidos`, `pendientes_cabana` y `pendientes`. Usa `subject_key` como
+  identificador opaco dentro de la cabaña. Para las demás, usa los conteos
+  de `otras_cabanas` y `otras_cabanas_fuera_de_alcance`. Un mismo archivo puede contener solo la salida
   de una persona y ambos movimientos de otra. Pide autorización expresa
-  antes de regenerar movimientos ya declarados con `correctivo: true`. Si solo queda una salida, prepara `S`.
-  Si faltan datos, identifica los pendientes antes de proponer una descarga
+  antes de regenerar movimientos ya declarados con `correctivo: true`. La exportación normal omite pares ya activos. Si algún movimiento de `ES` queda sin pares emitibles, solicita solo el movimiento pendiente.
+  Al omitir `registro_ids`, una ficha participante incompleta bloquea la descarga. Identifica los pendientes antes de proponer una descarga
   parcial con los registros completos elegidos por el anfitrión.
 - **Entregar la descarga.** La respuesta confirmada incluye `exportacion_id`,
   `pares_emitidos`, `archivo`, `contenido_base64`, `sha256` y `lineas`.
   Decodifica el TXT localmente y entrégalo al anfitrión autorizado mediante
   la función de archivos del cliente. Si falta esa función, remite a la
   descarga del panel. Evita exponer filas o Base64 en el chat y nunca envíes el TXT a otro servicio. La carga en
-  SIRE y su declaración en Booked son pasos posteriores.
+  SIRE y su declaración en Booked son pasos posteriores. En esta respuesta,
+  `reportado: false` y `declara_en_sire: false` describen la descarga.
+  Consulta `reserva_reportada` y `declarado_sin_desglose` para el estado de la reserva.
 - **Declarar un reporte realizado.** Cuando el anfitrión confirme la carga
   real, prepara `marcar_reporte_sire` con `reportado: true`,
   `canal: "flat_file"` y el `exportacion_id` de ese archivo. Omite
@@ -2344,7 +2349,7 @@ un módulo está deshabilitado, no lo informes como pendiente.
   los IDs solo cuando confirme el reporte de todas las personas declarables. La salida requiere una
   entrada declarada o la declaración conjunta de ambas. Revisa
   `pares_declarados`: un par con `repetido: true` conserva la evidencia
-  original. Consulta el detalle actualizado para informar qué queda pendiente.
+  original. En la vista previa muestra `canal_efectivo`, `exportacion_efectiva_id` y `reporte_existente_id` cuando correspondan. Consulta el detalle actualizado para informar qué queda pendiente.
 - **Revocar o limpiar una marca histórica.** Para revocar, prepara
   `marcar_reporte_sire` con `reportado: false` y los `reporte_ids` exactos
   del detalle. Si hay salida activa, revoca la salida primero o ambos
@@ -2353,7 +2358,9 @@ un módulo está deshabilitado, no lo informes como pendiente.
   pide confirmación específica y usa
   `limpiar_legado: true`. Si caduca la firma o cambia la evidencia, consulta
   el detalle y presenta la nueva selección para que el anfitrión la apruebe.
-  Si se pierde la respuesta, comprueba primero el resultado en el detalle.
+  Tras declarar o revocar, y también si se pierde la respuesta, comprueba el resultado
+  en `detalle_tra_sire` antes de preparar otra operación. Comunica el mensaje
+  de error recibido. Las claves internas de traducción no son códigos JSON públicos.
 
 Cada escritura de esta sección va en dos llamadas a la misma herramienta:
 primero sin firma, presenta el resumen y espera el sí; repite los mismos
