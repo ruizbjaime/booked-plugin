@@ -2252,6 +2252,9 @@ un módulo está deshabilitado, no lo informes como pendiente.
 - **Consultar movimientos SIRE.** Usa `cumplimiento_tra_sire` para localizar
   reservas con entradas o salidas pendientes. Consulta `detalle_tra_sire`
   para ver la evidencia de cada persona antes de preparar una operación.
+  El detalle de un conjunto puede ser parcial. Para preparar y confirmar una
+  escritura SIRE, el token debe abarcar todas las propiedades del conjunto y
+  el actor debe poder ver cada reserva miembro.
   `declarado_sin_desglose` identifica una marca histórica de la reserva.
   Para cada movimiento, distingue una fecha que cambió desde la declaración
   (`fecha_desactualizada`) de una ficha que se editó (`version_desactualizada`).
@@ -2279,7 +2282,10 @@ un módulo está deshabilitado, no lo informes como pendiente.
   real, prepara `marcar_reporte_sire` con `reportado: true`,
   `canal: "flat_file"` y el `exportacion_id` de ese archivo. Omite
   `movimiento` para declarar juntos los pares acreditados de un archivo
-  mixto. Para un registro realizado mediante el formulario del portal,
+  mixto. Si se omiten también los `registro_ids`, la selección abarca todos
+  los pares acreditados del archivo. Si la carga fue parcial, selecciona
+  únicamente las fichas y movimientos cargados y muestra los pares de la
+  vista previa antes de confirmar. Para un registro realizado mediante el formulario del portal,
   incluido un salvoconducto, usa `canal: "portal_form"`, el movimiento
   realizado y los `registro_ids` concretos que el anfitrión verificó. Omite
   los IDs solo cuando confirme el reporte de todas las personas declarables. La salida requiere una
