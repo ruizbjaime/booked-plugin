@@ -2247,7 +2247,11 @@ un módulo está deshabilitado, no lo informes como pendiente.
   bloques resumen obligaciones o diferencias a la fecha de corte y pueden
   incluir estancias anteriores a la ventana de `reservas`. Cuando
   `truncado` sea verdadero, describe los elementos visibles como una lista
-  parcial. Interpreta `fecha_limite` en
+  parcial. Estos bloques muestran los primeros resultados sin página siguiente.
+  Acota por propiedad si necesitas más precisión. Comunica también
+  `divergencias.reservas_con_cobertura_insuficiente`: incluso con cero
+  discrepancias detectadas puede haber estancias que requieren revisión
+  individual. Interpreta `fecha_limite` en
   `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
   pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
   operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
@@ -2264,6 +2268,10 @@ un módulo está deshabilitado, no lo informes como pendiente.
   plataforma está pendiente incluso si el importe mostrado es cero. Si
   caduca la confirmación, prepara de nuevo y muestra el importe, los avisos
   y las diferencias vigentes antes de pedir otra confirmación.
+  Si ya se reportó el titular y solo quedan acompañantes, el importe de
+  la vista previa corresponde a la cabaña. El envío de acompañantes
+  transmite sus fichas sin incluir el costo. Para rectificar el valor que
+  se reportó con el titular, orienta al anfitrión al portal del MinCIT.
 - **Completar datos.** `preparar_registros_tra_sire` crea los borradores
   desde el directorio de Booked: pese a su nombre es una escritura que
   requiere preparación y confirmación propias; no transmite. Consulta otra
