@@ -2322,14 +2322,17 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `E` para entrada, `S` para salida o `ES` para ambas. Usa `registro_ids`
   cuando el anfitrión seleccione personas concretas. Presenta
   `pares_previstos`, las fechas, la salida anticipada si corresponde y los
-  pendientes de la cabaña. Un mismo archivo puede contener solo la salida
+  pendientes de la cabaña. Explica también los excluidos y los pendientes del
+  conjunto o de otras cabañas usando los conteos disponibles. Un mismo archivo puede contener solo la salida
   de una persona y ambos movimientos de otra. Pide autorización expresa
-  antes de regenerar movimientos ya declarados con `correctivo: true`.
+  antes de regenerar movimientos ya declarados con `correctivo: true`. Si solo queda una salida, prepara `S`.
+  Si faltan datos, identifica los pendientes antes de proponer una descarga
+  parcial con los registros completos elegidos por el anfitrión.
 - **Entregar la descarga.** La respuesta confirmada incluye `exportacion_id`,
   `pares_emitidos`, `archivo`, `contenido_base64`, `sha256` y `lineas`.
   Decodifica el TXT localmente y entrégalo al anfitrión autorizado mediante
   la función de archivos del cliente. Si falta esa función, remite a la
-  descarga del panel. Evita exponer filas o Base64 en el chat. La carga en
+  descarga del panel. Evita exponer filas o Base64 en el chat y nunca envíes el TXT a otro servicio. La carga en
   SIRE y su declaración en Booked son pasos posteriores.
 - **Declarar un reporte realizado.** Cuando el anfitrión confirme la carga
   real, prepara `marcar_reporte_sire` con `reportado: true`,
@@ -2337,16 +2340,20 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `movimiento` para declarar juntos los pares acreditados de un archivo
   mixto. Para un registro realizado mediante el formulario del portal,
   incluido un salvoconducto, usa `canal: "portal_form"`, el movimiento
-  realizado y los registros que correspondan. La salida requiere una
+  realizado y los `registro_ids` concretos que el anfitrión verificó. Omite
+  los IDs solo cuando confirme el reporte de todas las personas declarables. La salida requiere una
   entrada declarada o la declaración conjunta de ambas. Revisa
-  `pares_declarados` y los pendientes antes de dar la reserva por reportada.
+  `pares_declarados`: un par con `repetido: true` conserva la evidencia
+  original. Consulta el detalle actualizado para informar qué queda pendiente.
 - **Revocar o limpiar una marca histórica.** Para revocar, prepara
   `marcar_reporte_sire` con `reportado: false` y los `reporte_ids` exactos
   del detalle. Si hay salida activa, revoca la salida primero o ambos
   movimientos juntos con autorización del anfitrión. Para limpiar una marca
-  histórica sin desglose, pide confirmación específica y usa
+  histórica sin desglose y sin historial de declaraciones, incluso revocadas,
+  pide confirmación específica y usa
   `limpiar_legado: true`. Si caduca la firma o cambia la evidencia, consulta
   el detalle y presenta la nueva selección para que el anfitrión la apruebe.
+  Si se pierde la respuesta, comprueba primero el resultado en el detalle.
 
 Cada escritura de esta sección va en dos llamadas a la misma herramienta:
 primero sin firma, presenta el resumen y espera el sí; repite los mismos
