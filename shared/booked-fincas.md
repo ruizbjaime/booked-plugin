@@ -2249,17 +2249,60 @@ un módulo está deshabilitado, no lo informes como pendiente.
   filtro `solo_pendientes` también tiene en cuenta las obligaciones SIRE.
   Ante un rechazo, comunica el motivo recibido y vuelve a consultar el
   detalle antes de preparar una nueva declaración.
-- **SIRE.** `exportar_sire` genera un TXT para carga manual (`movimiento`:
-  `E` entrada, `S` salida, `ES` ambas). Lee también el aviso de salida
-  anticipada. Exportar no transmite a Migración Colombia ni marca el reporte.
-  Tras confirmar, la respuesta trae `archivo`, `contenido_base64`, `sha256`
-  y `lineas`. Si el cliente permite entregar archivos, conserva el TXT exacto
-  decodificando Base64 localmente y entrégalo solo al anfitrión autorizado;
-  si no, remite a la descarga del panel. No pegues las filas ni el Base64 en
-  el chat, ni envíes el archivo a otro servicio. Usa `marcar_reporte_sire`
-  con `reportado: true` solo cuando el anfitrión confirme la carga real;
-  `reportado: false` desmarca un reporte tras su confirmación. No repitas un
-  archivo ya cargado.
+- **Consultar movimientos SIRE.** Usa `cumplimiento_tra_sire` para localizar
+  reservas con entradas o salidas pendientes. Consulta `detalle_tra_sire`
+  para ver la evidencia de cada persona antes de preparar una operación.
+  El detalle de un conjunto puede ser parcial. Para preparar y confirmar una
+  escritura SIRE, el token debe abarcar todas las propiedades del conjunto y
+  el actor debe poder ver cada reserva miembro.
+  `declarado_sin_desglose` identifica una marca histórica de la reserva.
+  Para cada movimiento, distingue una fecha que cambió desde la declaración
+  (`fecha_desactualizada`) de una ficha que se editó (`version_desactualizada`).
+- **Preparar el archivo.** En `exportar_sire`, indica `movimiento` con
+  `E` para entrada, `S` para salida o `ES` para ambas. Usa `registro_ids`
+  cuando el anfitrión seleccione personas concretas. Presenta
+  `pares_previstos`, las fechas, la salida anticipada si corresponde y los
+  pendientes de la cabaña. Antes de confirmar y después de ejecutar, revisa
+  `excluidos`, `pendientes_cabana` y `pendientes`. Usa `subject_key` como
+  identificador opaco dentro de la cabaña. Para las demás, usa los conteos
+  de `otras_cabanas` y `otras_cabanas_fuera_de_alcance`. Un mismo archivo puede contener solo la salida
+  de una persona y ambos movimientos de otra. Pide autorización expresa
+  antes de regenerar movimientos ya declarados con `correctivo: true`. La exportación normal omite pares ya activos. Si algún movimiento de `ES` queda sin pares emitibles, solicita solo el movimiento pendiente.
+  Al omitir `registro_ids`, una ficha participante incompleta bloquea la descarga. Identifica los pendientes antes de proponer una descarga
+  parcial con los registros completos elegidos por el anfitrión.
+- **Entregar la descarga.** La respuesta confirmada incluye `exportacion_id`,
+  `pares_emitidos`, `archivo`, `contenido_base64`, `sha256` y `lineas`.
+  Decodifica el TXT localmente y entrégalo al anfitrión autorizado mediante
+  la función de archivos del cliente. Si falta esa función, remite a la
+  descarga del panel. Evita exponer filas o Base64 en el chat y nunca envíes el TXT a otro servicio. La carga en
+  SIRE y su declaración en Booked son pasos posteriores. En esta respuesta,
+  `reportado: false` y `declara_en_sire: false` describen la descarga.
+  Consulta `reserva_reportada` y `declarado_sin_desglose` para el estado de la reserva.
+- **Declarar un reporte realizado.** Cuando el anfitrión confirme la carga
+  real, prepara `marcar_reporte_sire` con `reportado: true`,
+  `canal: "flat_file"` y el `exportacion_id` de ese archivo. Omite
+  `movimiento` para declarar juntos los pares acreditados de un archivo
+  mixto. Si se omiten también los `registro_ids`, la selección abarca todos
+  los pares acreditados del archivo. Si la carga fue parcial, selecciona
+  únicamente las fichas y movimientos cargados y muestra los pares de la
+  vista previa antes de confirmar. Para un registro realizado mediante el formulario del portal,
+  incluido un salvoconducto, usa `canal: "portal_form"`, el movimiento
+  realizado y los `registro_ids` concretos que el anfitrión verificó. Omite
+  los IDs solo cuando confirme el reporte de todas las personas declarables. La salida requiere una
+  entrada declarada o la declaración conjunta de ambas. Revisa
+  `pares_declarados`: un par con `repetido: true` conserva la evidencia
+  original. En la vista previa muestra `canal_efectivo`, `exportacion_efectiva_id` y `reporte_existente_id` cuando correspondan. Consulta el detalle actualizado para informar qué queda pendiente.
+- **Revocar o limpiar una marca histórica.** Para revocar, prepara
+  `marcar_reporte_sire` con `reportado: false` y los `reporte_ids` exactos
+  del detalle. Si hay salida activa, revoca la salida primero o ambos
+  movimientos juntos con autorización del anfitrión. Para limpiar una marca
+  histórica sin desglose y sin historial de declaraciones, incluso revocadas,
+  pide confirmación específica y usa
+  `limpiar_legado: true`. Si caduca la firma o cambia la evidencia, consulta
+  el detalle y presenta la nueva selección para que el anfitrión la apruebe.
+  Tras declarar o revocar, y también si se pierde la respuesta, comprueba el resultado
+  en `detalle_tra_sire` antes de preparar otra operación. Comunica el mensaje
+  de error recibido. Las claves internas de traducción no son códigos JSON públicos.
 
 Cada escritura de esta sección va en dos llamadas a la misma herramienta:
 primero sin firma, presenta el resumen y espera el sí; repite los mismos

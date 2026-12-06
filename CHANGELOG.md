@@ -3,6 +3,11 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.46.0 — 2026-12-05
+
+- La guía de SIRE detalla entradas y salidas por huésped, archivos mixtos, declaraciones por portal y revocación por identificador de reporte.
+- El asistente muestra los movimientos previstos y pendientes antes de confirmar una descarga y distingue las marcas históricas sin desglose.
+
 ## 0.45.0 — 2026-12-05
 
 - Documenta la captura de nacionalidad y documento y la gestión de estancias con PPT o salvoconducto sin literal TRA.
