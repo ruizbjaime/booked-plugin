@@ -3,6 +3,13 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.48.0 — 2026-12-06
+
+- Documenta fechas de estancia por persona en TRA/SIRE, su herencia en extremos null (omitir un campo al editar conserva su valor), y cómo modificarlas o restablecerlas con confirmación firmada.
+- Documenta las fechas efectivas de obligaciones SIRE sin ficha desde el TRA correlacionado local y la nulabilidad de `fecha_prevista` y `fecha_desactualizada` cuando no es posible resolver o comparar; nunca las trata como evidencia de conformidad.
+- Explica las obligaciones sin fecha resoluble y las divergencias de fechas reportadas fuera de los límites actuales sin inferir fechas personales.
+- Distingue las fechas efectivas por ficha de las fechas de reserva y de la evidencia histórica, incluidas entradas tardías, salidas parciales y conjuntos.
+
 ## 0.47.0 — 2026-12-06
 
 - La guía explica los vencimientos diarios y mensuales de TRA/SIRE y cómo interpretar diferencias cuando solo se puede verificar parte de un reporte.

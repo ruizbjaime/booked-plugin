@@ -41,6 +41,19 @@ class ValidationTests(unittest.TestCase):
     def test_current_packages_pass(self):
         self.validate()
 
+    def test_sire_movement_date_uncertainty_is_documented_in_all_packages(self):
+        for package in ('booked', 'booked-oauth', 'booked-chatgpt'):
+            with self.subTest(package=package):
+                skill = (ROOT / 'plugins' / package / 'skills/booked-fincas/SKILL.md').read_text(encoding='utf-8')
+                self.assertIn('TRA correlacionado de la misma persona y cabaña', skill)
+                self.assertIn('`fecha_movimiento` conserva la fecha declarada', skill)
+                self.assertIn('`fecha_prevista` es la\n  fecha efectiva vigente y puede ser null', skill)
+                self.assertIn('`fecha_desactualizada: null` significa que no se\n  puede comparar, no que las fechas coincidan', skill)
+                self.assertIn('sin reporte, el indicador\n  es false', skill)
+                self.assertIn('`dias_vencido` son null, explica que no se pudo resolver', skill)
+                self.assertIn('`reported_date_outside_booking_bounds` acredita una fecha reportada', skill)
+                self.assertIn('esos límites no son fechas personales actuales inferidas', skill)
+
     def test_manual_bearer_is_required(self):
         self.edit_json('plugins/booked/.mcp.json', lambda value: value['mcpServers']['booked'].pop('headers'))
         self.validate('headers must use the configured api_token')
