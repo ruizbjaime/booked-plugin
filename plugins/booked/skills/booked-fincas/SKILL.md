@@ -2239,7 +2239,13 @@ un módulo está deshabilitado, no lo informes como pendiente.
 
 - **Plazos.** Consulta `vencimientos` y `divergencias` en el resumen y en
   `detalle` para una reserva. En el resumen, comprueba `total` y `truncado`
-  antes de comunicar cuántos casos hay. Interpreta `fecha_limite` en
+  antes de comunicar cuántos casos hay. En el bloque de divergencias,
+  `total` cuenta reservas con una discrepancia demostrada. Para saber qué
+  se pudo verificar de una reserva ausente, consulta su detalle. Los dos
+  bloques resumen obligaciones o diferencias a la fecha de corte y pueden
+  incluir estancias anteriores a la ventana de `reservas`. Cuando
+  `truncado` sea verdadero, describe los elementos visibles como una lista
+  parcial. Interpreta `fecha_limite` en
   `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
   pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
   operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
