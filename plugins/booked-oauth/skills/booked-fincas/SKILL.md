@@ -2291,8 +2291,10 @@ un módulo está deshabilitado, no lo informes como pendiente.
   muestra `stay_starts_on` y `stay_ends_on` (fechas propias, null hereda el
   extremo de la reserva) y `effective_stay_starts_on` y
   `effective_stay_ends_on` (fechas efectivas, incluidos los valores heredados).
-  No confundas estas fechas con las fechas de toda la cabaña ni con la
-  evidencia histórica de una declaración o envío.
+  Un valor efectivo null significa que el rango vigente no se pudo resolver:
+  conserva y muestra los datos almacenados como tales, sin inventar fechas
+  efectivas. No confundas estas fechas con las fechas de toda la cabaña ni
+  con la evidencia histórica de una declaración o envío.
   Para editar, usa `completar_registro_tra_sire` con los IDs y versiones
   vigentes: las fechas van en `tra` si la ficha es compartida y en `sire`
   si es SIRE independiente. Por ejemplo, `tra: {"stay_starts_on": "2026-12-07"}`
@@ -2302,7 +2304,8 @@ un módulo está deshabilitado, no lo informes como pendiente.
   efectiva debe ser anterior a la salida y ambas deben quedar dentro de
   la reserva. En conjuntos usa los IDs canónicos de `detalle.captura` y
   respeta el alcance completo. Lee los cambios de fechas TRA y SIRE antes
-  del sí explícito, confirma con la misma decisión y firma, y vuelve a
+  del sí explícito, incluida la proyección `resultado.fechas_efectivas` y su
+  cabaña si aparece. Confirma con la misma decisión y firma, y vuelve a
   consultar el detalle. No fuerces cambios de fichas protegidas ni de
   fechas de un huésped sin evidencia; si la herramienta los rechaza, informa
   el bloqueo. Para SIRE, revisa las fechas previstas y emitidas por par
