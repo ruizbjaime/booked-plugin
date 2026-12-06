@@ -2285,6 +2285,27 @@ un módulo está deshabilitado, no lo informes como pendiente.
   En conjuntos, usa la reserva y los identificadores de `detalle.captura`
   para editar. La consulta de una cabaña con alcance parcial puede devolver
   `captura: null`. Para envío y exportación usa la reserva de la cabaña.
+- **Fechas de estancia por persona.** En `detalle_tra_sire`, cada ficha
+  muestra `stay_starts_on` y `stay_ends_on` (fechas propias, null hereda el
+  extremo de la reserva) y `effective_stay_starts_on` y
+  `effective_stay_ends_on` (fechas efectivas, incluidos los valores heredados).
+  No confundas estas fechas con las fechas de toda la cabaña ni con la
+  evidencia histórica de una declaración o envío.
+  Para editar, usa `completar_registro_tra_sire` con los IDs y versiones
+  vigentes: las fechas van en `tra` si la ficha es compartida y en `sire`
+  si es SIRE independiente. Por ejemplo, `tra: {"stay_starts_on": "2026-12-07"}`
+  registra una llegada posterior real; omitir un campo lo conserva y
+  enviarlo como null restablece la herencia. Nunca uses null para rellenar
+  un argumento desconocido, ni una cadena vacía. Usa AAAA-MM-DD; la entrada
+  efectiva debe ser anterior a la salida y ambas deben quedar dentro de
+  la reserva. En conjuntos usa los IDs canónicos de `detalle.captura` y
+  respeta el alcance completo. Lee los cambios de fechas TRA y SIRE antes
+  del sí explícito, confirma con la misma decisión y firma, y vuelve a
+  consultar el detalle. No fuerces cambios de fichas protegidas ni de
+  fechas de un huésped sin evidencia; si la herramienta los rechaza, informa
+  el bloqueo. Para SIRE, revisa las fechas previstas y emitidas por par
+  persona/movimiento, no la fecha general de la reserva. En una salida parcial
+  selecciona únicamente los huéspedes que realmente salieron.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
   configurada, la llegada confirmada y los registros completos sin revisión.
   Debe haber exactamente un titular y estar cubierto el aforo y el directorio.
