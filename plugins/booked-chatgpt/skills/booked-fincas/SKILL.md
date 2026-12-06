@@ -2295,6 +2295,11 @@ un módulo está deshabilitado, no lo informes como pendiente.
   conserva y muestra los datos almacenados como tales, sin inventar fechas
   efectivas. No confundas estas fechas con las fechas de toda la cabaña ni
   con la evidencia histórica de una declaración o envío.
+  Una obligación SIRE aún sin ficha (`id: null`) puede tomar las fechas
+  efectivas de su TRA correlacionado de la misma persona y cabaña, sin que
+  existan fechas propias SIRE ni autorización para declarar ese movimiento.
+  Sin TRA correlacionado hereda los límites de la cabaña; si el rango no se
+  puede resolver o la correlación es ambigua, no inventes fechas.
   Para editar, usa `completar_registro_tra_sire` con los IDs y versiones
   vigentes: las fechas van en `tra` si la ficha es compartida y en `sire`
   si es SIRE independiente. Por ejemplo, `tra: {"stay_starts_on": "2026-12-07"}`
@@ -2379,6 +2384,11 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `declarado_sin_desglose` identifica una marca histórica de la reserva.
   Para cada movimiento, distingue una fecha que cambió desde la declaración
   (`fecha_desactualizada`) de una ficha que se editó (`version_desactualizada`).
+  `fecha_movimiento` conserva la fecha declarada; `fecha_prevista` es la
+  fecha efectiva vigente y puede ser null si no se pudo resolver el rango.
+  Con reporte activo, `fecha_desactualizada: null` significa que no se
+  puede comparar, no que las fechas coincidan; sin reporte, el indicador
+  es false porque no hay fecha declarada que comparar.
 - **Preparar el archivo.** En `exportar_sire`, indica `movimiento` con
   `E` para entrada, `S` para salida o `ES` para ambas. Usa `registro_ids`
   cuando el anfitrión seleccione personas concretas. Presenta
