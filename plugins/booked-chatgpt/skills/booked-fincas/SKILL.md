@@ -2253,12 +2253,20 @@ un módulo está deshabilitado, no lo informes como pendiente.
   discrepancias detectadas puede haber estancias que requieren revisión
   individual. Interpreta `fecha_limite` en
   `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
-  pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
+  pendiente. Si la urgencia es `requiere_revision` y `fecha_limite` y
+  `dias_vencido` son null, explica que no se pudo resolver la fecha de la
+  obligación: no inventes un vencimiento ni días de retraso. Si aparece
+  `obligaciones_fecha_no_resuelta`, comunica ese número por separado.
+  Para `recordatorio_mensual_excel`, explica que el recordatorio
   operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
 - **Diferencias con lo reportado.** Usa los detalles de cada módulo para
   explicar qué campo cambió y en qué canal se reportó. Si la cobertura es
   `evidencia_parcial` o `inverificable`, indica los `campos_no_verificables`.
   Limita cualquier conclusión de coincidencia a los campos comprobados.
+  `reported_date_outside_booking_bounds` acredita una fecha reportada
+  fuera de los límites actuales de la reserva. Muestra la fecha reportada
+  y los límites `limite_entrada_reserva` y `limite_salida_reserva`;
+  esos límites no son fechas personales actuales inferidas.
   Si otra cabaña queda fuera del alcance de la credencial, conserva esa
   indicación y limita el detalle a la reserva visible.
 - **Importe antes del envío.** Al preparar `enviar_tra`, lee al anfitrión
