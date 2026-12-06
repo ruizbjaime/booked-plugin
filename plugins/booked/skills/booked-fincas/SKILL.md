@@ -2237,6 +2237,25 @@ y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
 un módulo está deshabilitado, no lo informes como pendiente.
 
+- **Plazos.** Consulta `vencimientos` y `divergencias` en el resumen y en
+  `detalle` para una reserva. En el resumen, comprueba `total` y `truncado`
+  antes de comunicar cuántos casos hay. Interpreta `fecha_limite` en
+  `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
+  pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
+  operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
+- **Diferencias con lo reportado.** Usa los detalles de cada módulo para
+  explicar qué campo cambió y en qué canal se reportó. Si la cobertura es
+  `evidencia_parcial` o `inverificable`, indica los `campos_no_verificables`.
+  Limita cualquier conclusión de coincidencia a los campos comprobados.
+  Si otra cabaña queda fuera del alcance de la credencial, conserva esa
+  indicación y limita el detalle a la reserva visible.
+- **Importe antes del envío.** Al preparar `enviar_tra`, lee al anfitrión
+  `resultado.valor_a_reportar`, ya formateado en COP. El campo numérico
+  `valor_a_reportar_centavos` expresa ese mismo importe en centavos.
+  Si `precio_por_confirmar` es verdadero, advierte que la tarifa de la
+  plataforma está pendiente incluso si el importe mostrado es cero. Si
+  caduca la confirmación, prepara de nuevo y muestra el importe, los avisos
+  y las diferencias vigentes antes de pedir otra confirmación.
 - **Completar datos.** `preparar_registros_tra_sire` crea los borradores
   desde el directorio de Booked: pese a su nombre es una escritura que
   requiere preparación y confirmación propias; no transmite. Consulta otra

@@ -3,6 +3,11 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.47.0 — 2026-12-06
+
+- La guía explica los vencimientos diarios y mensuales de TRA/SIRE y cómo interpretar diferencias cuando solo se puede verificar parte de un reporte.
+- La preparación del envío TRA muestra el importe en COP y advierte al anfitrión si la tarifa de la plataforma sigue pendiente de confirmación.
+
 ## 0.46.0 — 2026-12-05
 
 - La guía de SIRE detalla entradas y salidas por huésped, archivos mixtos, declaraciones por portal y revocación por identificador de reporte.
