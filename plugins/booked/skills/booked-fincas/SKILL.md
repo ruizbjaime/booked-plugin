@@ -1609,9 +1609,13 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   otro canal, ni lo publiques. Booked no avisa al huésped en esta operación, no
   completa formularios, no transmite TRA/SIRE ni toca precios ni ocupación.
   Aplica a reservas pendientes, confirmadas o en curso de cualquier canal (iCal
-  incluido) con TRA, SIRE o seguro hotelero activos, al menos un huésped que se
-  aloje y registros aún abiertos a edición; en un conjunto, si la cabaña de
-  cumplimiento está cancelada o cerrada, tampoco hay URL y el anfitrión debe
+  incluido) con TRA, SIRE o seguro hotelero activos. Con plazas contratadas
+  disponibles se puede emitir aunque el responsable no se aloje y todavía no se
+  haya identificado a ningún acompañante. Una plaza libre admite captura aunque
+  las demás fichas estén congeladas. Si el enlace sigue vigente, se puede
+  recuperar incluso cuando todas las plazas tienen fichas congeladas.
+  En un conjunto, si la cabaña de cumplimiento está cancelada o cerrada,
+  tampoco hay URL y el anfitrión debe
   revisar la asignación de cumplimiento en Booked. Ante cualquier impedimento,
   la preparación lo explica en `impedimentos` y no firma. Sin el permiso
   «Enlace de autogestión» (`guests:self_service_link`) o con las escrituras
@@ -2232,6 +2236,9 @@ requiere «Importes y pagos» y «Nómina por trabajador»; escribir añade
 `cumplimiento_tra_sire` sigue siendo la consulta resumida («¿qué me falta
 reportar?»). Usa `detalle_tra_sire` para revisar los pendientes de una reserva y
 los campos faltantes, sin buscar ni exponer identidades con otras herramientas.
+Si una ficha TRA tiene `fuera_de_estadia: true`, corresponde a alguien que ya
+no se aloja y se conserva como historial. Consulta `requiere_revision` para
+saber si hay una revisión pendiente.
 El detalle individual requiere los permisos de anfitrión `tra_guest_registration.view`
 y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
