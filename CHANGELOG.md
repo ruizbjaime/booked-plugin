@@ -3,6 +3,15 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.50.0 — 2026-12-07
+
+- Documenta la conciliación por reserva (`reconcile_booking`): las cifras verificadas del canal quedan junto a la reserva, que no cambia, y se leen en `ver_reserva` → `detalle.conciliacion_canal`.
+- Documenta los anexos y la revisión de diferencias de un documento emitido (`annotate_document`, `review_difference`), la clasificación `difference_class` y el lote de hasta 50 operaciones independientes con una sola confirmación (`reconcile_batch`).
+- Explica la previsión de estancias sin condiciones congeladas, `condiciones_congeladas` en el recibo y la corrección de fecha, referencia e importe de una remesa histórica con `correct_payment`.
+- `buscar_reservas` filtra por salida (`sale_desde`/`sale_hasta`) y por canal (`canal_id`); el límite de solicitudes dice en cuántos segundos reintentar.
+- Las ventas del sitio público se nombran sin referirse a un anfitrión concreto.
+- Requiere el [PR #1055 de Booked](https://github.com/ruizbjaime/booked/pull/1055) desplegado; no añade herramientas ni permisos.
+
 ## 0.49.0 — 2026-12-07
 
 - Incorpora la consulta de comisiones de canales y la confirmación de documentos, pagos y conciliaciones en Booked.
