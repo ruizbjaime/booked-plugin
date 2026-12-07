@@ -309,6 +309,22 @@ Al contestar:
   gastos es `gastos.total`. Para «¿cuánto debo en gastos?» da `gastos.total`,
   no `gastos.pendiente`. Cada gasto de `gastos.mayores` trae `vence`; en null
   no tiene fecha, no es que ya venció.
+- **Comisiones de canales.** Para desglosar una deuda por alojamiento, período
+  y moneda o revisar el historial, consulta `comisiones_de_canal`. Indica el
+  saldo definitivo, las previsiones aún sin documento y el importe vencido
+  dentro del saldo definitivo. Usa la fecha real del documento cuando exista.
+  Conserva por separado la alerta de vencimiento y el estado de pago. Una
+  comisión retenida ya se descontó del cobro. Fincas de la Villa usa su
+  comisión y su recibo existentes.
+- Para registrar datos de una factura, ajuste, pago o reverso suministrado por
+  el anfitrión, identifica canal y propiedades por ID y prepara la operación
+  con `preparar_gestion_de_comision_de_canal`. Lee al anfitrión la moneda,
+  los importes asignados por documento, la fecha, la diferencia y las
+  consecuencias que devuelve Booked. Tras su confirmación explícita ejecuta
+  `gestionar_comision_de_canal` con la firma y `confirmado: true`. Si el
+  saldo cambió, vuelve a preparar y muestra las asignaciones actualizadas.
+  Un aviso de «pago en curso» solo permite registrar el inicio. Para acreditar
+  una aplicación, pide los datos del estado de cuenta donde figure.
 - **Una plantilla dice cada cuánto se repite, pero no se causa sola.**
   `gastos_recurrentes` trae por plantilla `cada_meses` desde `mes_ancla`
   (`AAAA-MM`; los dos en null: no se repite) y `dia_vencimiento`, el día del

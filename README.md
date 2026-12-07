@@ -162,7 +162,8 @@ En el repositorio de la aplicación, con el soporte OAuth y los cambios del
    La cancelación de reservas comisionadas requiere el [PR #1036](https://github.com/ruizbjaime/booked/pull/1036): comprueba que existen `preparar_cancelacion_de_reserva_comisionada` y `cancelar_reserva_comisionada` y que el consentimiento ofrece «Cancelar reservas comisionadas» (`brokered:cancel`).
    Los movimientos de cobro de comisiones requieren el [PR #1040](https://github.com/ruizbjaime/booked/pull/1040): comprueba que `preparar_gestion_de_comision_comisionada` acepta `operacion` `registrar`, `abonar`, `devolver` o `anular` (sin `corregir`), `monto_centavos`, `motivo`, `movimiento_id` y `operacion_id`, que su resumen trae `movimientos` y `movimientos_truncados`, y que `deudas.comisionadas_cobradas` trae `abonado` y `devuelto`.
    El enlace de autogestión del huésped requiere el [PR #1041](https://github.com/ruizbjaime/booked/pull/1041): comprueba que existen `preparar_enlace_de_autogestion` y `generar_enlace_de_autogestion` y que el consentimiento ofrece «Enlace de autogestión» (`guests:self_service_link`).
-   `tools/list` debe devolver las 172 herramientas en una sola página. Actualizar solo el plugin no
+   Para consultar las comisiones de canales usa `comisiones_de_canal`. Para registrar documentos, pagos y conciliaciones, concede `finance:channel_commissions` con las lecturas de propiedades y finanzas, y usa `preparar_gestion_de_comision_de_canal` antes de `gestionar_comision_de_canal`.
+   `tools/list` debe devolver las 175 herramientas en una sola página. Actualizar solo el plugin no
    incorpora estas herramientas ni sus permisos al backend.
 
 El registro dinámico permite HTTPS en `chatgpt.com`, `chat.openai.com`,

@@ -3,6 +3,10 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## Pendiente de publicación
+
+- Incorpora la consulta de comisiones de canales y la confirmación de documentos, pagos y conciliaciones en Booked.
+
 ## 0.48.0 — 2026-12-06
 
 - Actualiza la emisión del enlace de autogestión con plazas libres, su recuperación con fichas congeladas y la interpretación de `fuera_de_estadia` en el detalle TRA. Estos cambios requieren el [PR #1050 de Booked](https://github.com/ruizbjaime/booked/pull/1050) desplegado.
