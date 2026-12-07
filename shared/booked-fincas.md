@@ -326,8 +326,39 @@ Al contestar:
   Para adjuntar un PDF de hasta 2 MiB, prepara su huella SHA-256 en
   `evidence_reference` con el prefijo `pdf:` y entrega el archivo en
   `pdf_base64` al confirmar. Mantén los bytes fuera del resumen.
-  Un aviso de «pago en curso» solo permite registrar el inicio. Para acreditar
-  una aplicación, pide los datos del estado de cuenta donde figure.
+  Conserva el `operacion_id` de cada intención. Si se pierde la respuesta,
+  consulta `comisiones_de_canal` con ese UUID y `platform_id` como únicos
+  filtros antes de reintentar. Para `configure`, comprueba las condiciones
+  vigentes del canal. Cada operación requiere su propio resumen y confirmación.
+- **Pago y aplicación.** Registra en `paid_on` la fecha de la transferencia y en
+  `intents` su distribución completa entre partidas. Un aviso de «pago en curso»
+  deja el saldo pendiente. Cuando el canal acredite el pago, prepara
+  `apply_payment` con el pago existente, la fecha real `applied_on` y los
+  importes acreditados en `applications`, incluso si la aplicación fue parcial
+  o cayó en otro mes. El saldo disminuye por lo aplicado. Para un pago histórico
+  que ya figura en caja, comprueba el registro original y usa
+  `register_payment` con `cash_already_recorded=true`, referencia, soporte,
+  fechas y aplicaciones reales. Para reasignar ese pago usa `correct_payment`.
+  En un reverso histórico, `documentary` corrige la imputación y
+  `bank_refund` registra una devolución bancaria acreditada.
+- **Diferencia y reparto.** Calcula la diferencia como previsión menos total
+  documentado en la misma moneda. Una previsión de COP 349.610,10 y una
+  factura de COP 349.608,00 dejan COP 2,10 de diferencia aun cuando el pago
+  aplicado cubra la factura y el saldo sea cero. Conserva el importe real y
+  pide evidencia antes de atribuir la diferencia a redondeo. En propiedades
+  administradas distingue la deuda completa con el canal de la participación
+  histórica del anfitrión en su flujo de caja.
+- **Conciliación histórica.** Consulta `comisiones_de_canal` con `vista=history`.
+  Para `adopt_history`, revisa las reservas de una propiedad y canal entre
+  `adopt_checkout_from` y `adopt_checkout_to`, ambos inclusive. La adopción
+  clasifica su modalidad histórica. El estado de pago requiere evidencia propia.
+  Si un extracto acredita saldo cero, prepara `reconcile_history` con la fecha
+  real del extracto y su referencia. Si falta evidencia, deja el período
+  pendiente de verificar. Una factura antigua con saldo sigue visible aunque
+  sea anterior al corte operativo. Para fijar ese corte, `set_operational_start`
+  requiere acceso a toda la cartera del anfitrión. Gestiona por esta vía
+  únicamente partidas con `source=channel`; para `portal`, usa el circuito
+  existente de Fincas de la Villa.
 - **Una plantilla dice cada cuánto se repite, pero no se causa sola.**
   `gastos_recurrentes` trae por plantilla `cada_meses` desde `mes_ancla`
   (`AAAA-MM`; los dos en null: no se repite) y `dia_vencimiento`, el día del

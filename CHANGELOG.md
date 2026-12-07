@@ -6,6 +6,7 @@ entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 ## 0.49.0 — pendiente de publicación
 
 - Incorpora la consulta de comisiones de canales y la confirmación de documentos, pagos y conciliaciones en Booked.
+- Documenta la adopción por propiedad y período, la conciliación con extractos, los pagos parciales o agrupados y la recuperación de confirmaciones. Distingue la fecha de transferencia de la de aplicación y el desembolso histórico ya contabilizado.
 
 ## 0.48.0 — 2026-12-06
 
