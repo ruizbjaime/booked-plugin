@@ -2237,6 +2237,39 @@ y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
 un módulo está deshabilitado, no lo informes como pendiente.
 
+- **Plazos.** Consulta `vencimientos` y `divergencias` en el resumen y en
+  `detalle` para una reserva. En el resumen, comprueba `total` y `truncado`
+  antes de comunicar cuántos casos hay. En el bloque de divergencias,
+  `total` cuenta reservas con una discrepancia demostrada. Para saber qué
+  se pudo verificar de una reserva ausente, consulta su detalle. Los dos
+  bloques resumen obligaciones o diferencias a la fecha de corte y pueden
+  incluir estancias anteriores a la ventana de `reservas`. Cuando
+  `truncado` sea verdadero, describe los elementos visibles como una lista
+  parcial. Estos bloques muestran los primeros resultados sin página siguiente.
+  Acota por propiedad si necesitas más precisión. Comunica también
+  `divergencias.reservas_con_cobertura_insuficiente`: incluso con cero
+  discrepancias detectadas puede haber estancias que requieren revisión
+  individual. Interpreta `fecha_limite` en
+  `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
+  pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
+  operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
+- **Diferencias con lo reportado.** Usa los detalles de cada módulo para
+  explicar qué campo cambió y en qué canal se reportó. Si la cobertura es
+  `evidencia_parcial` o `inverificable`, indica los `campos_no_verificables`.
+  Limita cualquier conclusión de coincidencia a los campos comprobados.
+  Si otra cabaña queda fuera del alcance de la credencial, conserva esa
+  indicación y limita el detalle a la reserva visible.
+- **Importe antes del envío.** Al preparar `enviar_tra`, lee al anfitrión
+  `resultado.valor_a_reportar`, ya formateado en COP. El campo numérico
+  `valor_a_reportar_centavos` expresa ese mismo importe en centavos.
+  Si `precio_por_confirmar` es verdadero, advierte que la tarifa de la
+  plataforma está pendiente incluso si el importe mostrado es cero. Si
+  caduca la confirmación, prepara de nuevo y muestra el importe, los avisos
+  y las diferencias vigentes antes de pedir otra confirmación.
+  Si ya se reportó el titular y solo quedan acompañantes, el importe de
+  la vista previa corresponde a la cabaña. El envío de acompañantes
+  transmite sus fichas sin incluir el costo. Para rectificar el valor que
+  se reportó con el titular, orienta al anfitrión al portal del MinCIT.
 - **Completar datos.** `preparar_registros_tra_sire` crea los borradores
   desde el directorio de Booked: pese a su nombre es una escritura que
   requiere preparación y confirmación propias; no transmite. Consulta otra
