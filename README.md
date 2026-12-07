@@ -697,7 +697,7 @@ reserva directa además «Cambiar el estado de cotizaciones»
 
 `cumplimiento_tra_sire` dice qué falta reportar a la TRA o al SIRE por
 propiedad y reserva, como estados y conteos: nunca nombres, documentos ni
-nacionalidades. Requiere «Cumplimiento TRA/SIRE» (`compliance:read`).
+nacionalidades. La obligación TRA comienza al confirmar la llegada efectiva. El anfitrión puede confirmarla para una reserva o para las cabañas activas de un conjunto. Requiere «Cumplimiento TRA/SIRE» (`compliance:read`).
 
 Primero debe desplegarse el [PR #590 del servidor](https://github.com/ruizbjaime/booked/pull/590)
 y, para escribir, estar habilitado `INTEGRATION_WRITES_ENABLED=true`.

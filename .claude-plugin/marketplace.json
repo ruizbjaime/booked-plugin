@@ -11,7 +11,7 @@
       "source": "./plugins/booked",
       "displayName": "Booked — fincas, reservas y dinero",
       "description": "Consulta y analiza Booked: propiedades, reservas, huéspedes, contactos, calendario y dinero, con resultados, caja, cuentas por pagar, gastos, nómina y descansos, proyección, informes financieros, solicitudes del sitio y cumplimiento TRA/SIRE. Con los permisos del token, edita propiedades, sincroniza calendarios, guarda, consulta, edita, cambia de estado y convierte cotizaciones confirmadas, también de conjunto, convierte o descarta solicitudes, crea contactos, crea y edita bloqueos, crea reservas directas, comisionadas o de conjunto, las edita —también extendiéndolas con precio acordado—, gestiona sus cargos y descuentos manuales, cambia su estado, les agrega acompañantes, obtiene enlaces de autogestión, registra o anula sus pagos, corrige su medio real y mueve sus plazos, gestiona reservas directas, registra la retención o devolución de cancelaciones, convierte bloqueos y lleva la nómina de un trabajador: descansos y compensatorios, horas extras, recargos y novedades, períodos de nómina y el registro de su pago, vacaciones, prima y cesantías. Toda eliminación exige explicar las consecuencias y recibir confirmación explícita; las escrituras de reservas y la eliminación de contactos usan preparación con firma. Gestiona gastos, pagos, plantillas y trabajadores ocasionales, cobros de comisiones y cancelaciones de reservas comisionadas, renovaciones y reparto entre pagadores de contratos y registros TRA/SIRE con confirmación.",
-      "version": "0.43.0",
+      "version": "0.44.0",
       "author": {
         "name": "Jaime Ruiz"
       },
@@ -31,7 +31,7 @@
       "source": "./plugins/booked-oauth",
       "displayName": "Booked — conexión con OAuth",
       "description": "Consulta y analiza Booked: propiedades, reservas, huéspedes, contactos, calendario y dinero, con resultados, caja, cuentas por pagar, gastos, nómina y descansos, proyección, informes financieros, solicitudes del sitio y cumplimiento TRA/SIRE. Con los permisos seleccionados al autorizar OAuth, edita propiedades, sincroniza calendarios, guarda, consulta, edita, cambia de estado y convierte cotizaciones confirmadas, también de conjunto, convierte o descarta solicitudes, crea contactos, crea y edita bloqueos, crea reservas directas, comisionadas o de conjunto, las edita —también extendiéndolas con precio acordado—, gestiona sus cargos y descuentos manuales, cambia su estado, les agrega acompañantes, obtiene enlaces de autogestión, registra o anula sus pagos, corrige su medio real y mueve sus plazos, gestiona reservas directas, registra la retención o devolución de cancelaciones, convierte bloqueos y lleva la nómina de un trabajador: descansos y compensatorios, horas extras, recargos y novedades, períodos de nómina y el registro de su pago, vacaciones, prima y cesantías. Toda eliminación exige explicar las consecuencias y recibir confirmación explícita; las escrituras de reservas y la eliminación de contactos usan preparación con firma. Gestiona gastos, pagos, plantillas y trabajadores ocasionales, cobros de comisiones y cancelaciones de reservas comisionadas, renovaciones y reparto entre pagadores de contratos y registros TRA/SIRE con confirmación.",
-      "version": "0.43.0",
+      "version": "0.44.0",
       "author": {
         "name": "Jaime Ruiz"
       },
