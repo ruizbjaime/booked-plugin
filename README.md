@@ -1,7 +1,7 @@
 # Booked para Claude y ChatGPT
 
 Los paquetes conectan al servidor MCP de
-[Booked](https://booked.fincasdelavilla.com) —172 herramientas sobre
+[Booked](https://booked.fincasdelavilla.com) —175 herramientas sobre
 propiedades, reservas, contactos, calendario y dinero, con escrituras explícitas— e
 incluyen una skill con las reglas de negocio que no caben en la descripción de
 una herramienta.

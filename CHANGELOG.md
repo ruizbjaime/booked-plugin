@@ -3,7 +3,7 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
-## Pendiente de publicación
+## 0.49.0 — pendiente de publicación
 
 - Incorpora la consulta de comisiones de canales y la confirmación de documentos, pagos y conciliaciones en Booked.
 
