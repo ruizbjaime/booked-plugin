@@ -1609,9 +1609,13 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   otro canal, ni lo publiques. Booked no avisa al huésped en esta operación, no
   completa formularios, no transmite TRA/SIRE ni toca precios ni ocupación.
   Aplica a reservas pendientes, confirmadas o en curso de cualquier canal (iCal
-  incluido) con TRA, SIRE o seguro hotelero activos, al menos un huésped que se
-  aloje y registros aún abiertos a edición; en un conjunto, si la cabaña de
-  cumplimiento está cancelada o cerrada, tampoco hay URL y el anfitrión debe
+  incluido) con TRA, SIRE o seguro hotelero activos. Con plazas contratadas
+  disponibles se puede emitir aunque el responsable no se aloje y todavía no se
+  haya identificado a ningún acompañante. Una plaza libre admite captura aunque
+  las demás fichas estén congeladas. Si el enlace sigue vigente, se puede
+  recuperar incluso cuando todas las plazas tienen fichas congeladas.
+  En un conjunto, si la cabaña de cumplimiento está cancelada o cerrada,
+  tampoco hay URL y el anfitrión debe
   revisar la asignación de cumplimiento en Booked. Ante cualquier impedimento,
   la preparación lo explica en `impedimentos` y no firma. Sin el permiso
   «Enlace de autogestión» (`guests:self_service_link`) o con las escrituras
@@ -2232,6 +2236,9 @@ requiere «Importes y pagos» y «Nómina por trabajador»; escribir añade
 `cumplimiento_tra_sire` sigue siendo la consulta resumida («¿qué me falta
 reportar?»). Usa `detalle_tra_sire` para revisar los pendientes de una reserva y
 los campos faltantes, sin buscar ni exponer identidades con otras herramientas.
+Si una ficha TRA tiene `fuera_de_estadia: true`, corresponde a alguien que ya
+no se aloja y se conserva como historial. Consulta `requiere_revision` para
+saber si hay una revisión pendiente.
 El detalle individual requiere los permisos de anfitrión `tra_guest_registration.view`
 y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
@@ -2251,12 +2258,20 @@ un módulo está deshabilitado, no lo informes como pendiente.
   discrepancias detectadas puede haber estancias que requieren revisión
   individual. Interpreta `fecha_limite` en
   `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
-  pendiente. Para `recordatorio_mensual_excel`, explica que el recordatorio
+  pendiente. Si la urgencia es `requiere_revision` y `fecha_limite` y
+  `dias_vencido` son null, explica que no se pudo resolver la fecha de la
+  obligación: no inventes un vencimiento ni días de retraso. Si aparece
+  `obligaciones_fecha_no_resuelta`, comunica ese número por separado.
+  Para `recordatorio_mensual_excel`, explica que el recordatorio
   operativo del Grupo 3 corresponde al primer día hábil del mes siguiente.
 - **Diferencias con lo reportado.** Usa los detalles de cada módulo para
   explicar qué campo cambió y en qué canal se reportó. Si la cobertura es
   `evidencia_parcial` o `inverificable`, indica los `campos_no_verificables`.
   Limita cualquier conclusión de coincidencia a los campos comprobados.
+  `reported_date_outside_booking_bounds` acredita una fecha reportada
+  fuera de los límites actuales de la reserva. Muestra la fecha reportada
+  y los límites `limite_entrada_reserva` y `limite_salida_reserva`;
+  esos límites no son fechas personales actuales inferidas.
   Si otra cabaña queda fuera del alcance de la credencial, conserva esa
   indicación y limita el detalle a la reserva visible.
 - **Importe antes del envío.** Al preparar `enviar_tra`, lee al anfitrión
@@ -2285,6 +2300,35 @@ un módulo está deshabilitado, no lo informes como pendiente.
   En conjuntos, usa la reserva y los identificadores de `detalle.captura`
   para editar. La consulta de una cabaña con alcance parcial puede devolver
   `captura: null`. Para envío y exportación usa la reserva de la cabaña.
+- **Fechas de estancia por persona.** En `detalle_tra_sire`, cada ficha
+  muestra `stay_starts_on` y `stay_ends_on` (fechas propias, null hereda el
+  extremo de la reserva) y `effective_stay_starts_on` y
+  `effective_stay_ends_on` (fechas efectivas, incluidos los valores heredados).
+  Un valor efectivo null significa que el rango vigente no se pudo resolver:
+  conserva y muestra los datos almacenados como tales, sin inventar fechas
+  efectivas. No confundas estas fechas con las fechas de toda la cabaña ni
+  con la evidencia histórica de una declaración o envío.
+  Una obligación SIRE aún sin ficha (`id: null`) puede tomar las fechas
+  efectivas de su TRA correlacionado de la misma persona y cabaña, sin que
+  existan fechas propias SIRE ni autorización para declarar ese movimiento.
+  Sin TRA correlacionado hereda los límites de la cabaña; si el rango no se
+  puede resolver o la correlación es ambigua, no inventes fechas.
+  Para editar, usa `completar_registro_tra_sire` con los IDs y versiones
+  vigentes: las fechas van en `tra` si la ficha es compartida y en `sire`
+  si es SIRE independiente. Por ejemplo, `tra: {"stay_starts_on": "2026-12-07"}`
+  registra una llegada posterior real; omitir un campo lo conserva y
+  enviarlo como null restablece la herencia. Nunca uses null para rellenar
+  un argumento desconocido, ni una cadena vacía. Usa AAAA-MM-DD; la entrada
+  efectiva debe ser anterior a la salida y ambas deben quedar dentro de
+  la reserva. En conjuntos usa los IDs canónicos de `detalle.captura` y
+  respeta el alcance completo. Lee los cambios de fechas TRA y SIRE antes
+  del sí explícito, incluida la proyección `resultado.fechas_efectivas` y su
+  cabaña si aparece. Confirma con la misma decisión y firma, y vuelve a
+  consultar el detalle. No fuerces cambios de fichas protegidas ni de
+  fechas de un huésped sin evidencia; si la herramienta los rechaza, informa
+  el bloqueo. Para SIRE, revisa las fechas previstas y emitidas por par
+  persona/movimiento, no la fecha general de la reserva. En una salida parcial
+  selecciona únicamente los huéspedes que realmente salieron.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
   configurada, la llegada confirmada y los registros completos sin revisión.
   Debe haber exactamente un titular y estar cubierto el aforo y el directorio.
@@ -2353,6 +2397,11 @@ un módulo está deshabilitado, no lo informes como pendiente.
   `declarado_sin_desglose` identifica una marca histórica de la reserva.
   Para cada movimiento, distingue una fecha que cambió desde la declaración
   (`fecha_desactualizada`) de una ficha que se editó (`version_desactualizada`).
+  `fecha_movimiento` conserva la fecha declarada; `fecha_prevista` es la
+  fecha efectiva vigente y puede ser null si no se pudo resolver el rango.
+  Con reporte activo, `fecha_desactualizada: null` significa que no se
+  puede comparar, no que las fechas coincidan; sin reporte, el indicador
+  es false porque no hay fecha declarada que comparar.
 - **Preparar el archivo.** En `exportar_sire`, indica `movimiento` con
   `E` para entrada, `S` para salida o `ES` para ambas. Usa `registro_ids`
   cuando el anfitrión seleccione personas concretas. Presenta
