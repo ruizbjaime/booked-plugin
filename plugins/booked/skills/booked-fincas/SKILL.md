@@ -385,6 +385,9 @@ Al contestar:
   consecuencias que devuelve Booked. Tras su confirmación explícita ejecuta
   `gestionar_comision_de_canal` con la firma y `confirmado: true`. Si el
   saldo cambió, vuelve a preparar y muestra las asignaciones actualizadas.
+  Para adjuntar un PDF de hasta 2 MiB, prepara su huella SHA-256 en
+  `evidence_reference` con el prefijo `pdf:` y entrega el archivo en
+  `pdf_base64` al confirmar. Mantén los bytes fuera del resumen.
   Un aviso de «pago en curso» solo permite registrar el inicio. Para acreditar
   una aplicación, pide los datos del estado de cuenta donde figure.
 - **Una plantilla dice cada cuánto se repite, pero no se causa sola.**
