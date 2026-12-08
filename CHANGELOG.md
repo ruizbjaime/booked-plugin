@@ -3,6 +3,14 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.51.0 — 2026-12-08
+
+- Documenta los payouts de canal, lo que la plataforma le transfiere al anfitrión. Se anuncia el payout con sus reservas (`announce_payout`), se registran sus abonos bancarios en COP (`record_payout_credit`, con `accept_excess` solo si el anfitrión acepta un excedente), se anulan abonos o anuncios con notas (`void_payout_credit`, `void_payout`) y se revisa su diferencia (`review_payout_difference`).
+- Explica la lectura `comisiones_de_canal` con `vista=payouts` (estados `pending_receipt`, `partial`, `credited`, `over_credited`, `voided`; lo pendiente por recibir; diferencias; `fuera_de_alcance`) y la moneda de origen informativa con su tasa implícita.
+- `flujo_de_caja`: una reserva cubierta por un abono entra en la fecha y por el importe del abono, lo no acreditado queda «por recibir» y un abono recibido sigue en caja aunque la reserva se cancele después.
+- El recibo de un payout exige en el token las propiedades que tenía al confirmarse y las actuales.
+- Requiere el [PR #1060 de Booked](https://github.com/ruizbjaime/booked/pull/1060) desplegado; no añade herramientas ni permisos de la credencial.
+
 ## 0.50.0 — 2026-12-07
 
 - Documenta la conciliación por reserva (`reconcile_booking`): las cifras verificadas del canal quedan junto a la reserva, que no cambia, y se leen en `ver_reserva` → `detalle.conciliacion_canal`.
