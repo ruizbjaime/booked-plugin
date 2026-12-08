@@ -1,6 +1,6 @@
 ---
 name: booked-fincas
-description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio a cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, gestiona tarifas especiales y restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, obtiene el enlace de autogestión del huésped, registra pagos con su medio real, corrige su medio, los anula y mueve plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Cancela reservas comisionadas y gestiona cobros de comisiones, registros TRA/SIRE y fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y proyección. Crea registros con datos del anfitrión."
+description: "Gestiona fincas en Booked aunque no se nombre el PMS. Consulta disponibilidad, calendario, precios, huéspedes por fecha, teléfonos, TRA/SIRE, trabajadores habituales y ocasionales, vigencia y reparto de contratos, descansos, horas extras, eventos, gastos fijos, nómina, ingresos, deudas y comisiones de Airbnb, Booking.com, otros canales y venta directa, y los payouts de canal con sus abonos. Edita propiedades, sincroniza calendarios, convierte solicitudes del sitio a cotización o reserva o las descarta, guarda, envía y gestiona cotizaciones, gestiona tarifas especiales y restricciones de estancia. Crea, edita, cambia de estado o cancela reservas y conjuntos, extiende estancias con precio acordado, gestiona cargos y descuentos manuales, archiva reservas, agrega acompañantes, obtiene el enlace de autogestión del huésped, registra pagos con su medio real, corrige su medio, los anula y mueve plazos, retiene o devuelve tras cancelar, convierte bloqueos y administra contactos y bloqueos. Cancela reservas comisionadas y gestiona cobros de comisiones, registros TRA/SIRE y fichas de trabajadores ocasionales. Lleva la nómina: descansos, compensatorios, horas extras, recargos, novedades, períodos, pagos y prestaciones. Consulta libro contable y presupuesto mensual, prepara informes o liquidaciones y analiza huéspedes, duplicados, patrones, rendimiento, resultados, caja, lo vendido y proyección. Crea registros con datos del anfitrión."
 ---
 
 # Booked — las fincas del anfitrión
@@ -333,8 +333,11 @@ Al contestar:
   `flujo_de_caja`, el día en que se movió el dinero. Di de cuál hablas y no
   concilies una con otra. La caja es solo la parte del anfitrión: en una
   administrada entra su comisión, no el pago entero; el payout de una reserva
-  que cobra la plataforma entra el día del check-in, nunca antes de hoy; lo del
-  propietario no entra. Con `agrupar_por: medio_de_pago`, cada pago cuenta en
+  que cobra la plataforma entra el día del check-in, nunca antes de hoy, salvo
+  que la cubra un abono de payout registrado: entonces entra en la fecha del
+  abono y solo por lo acreditado, y lo que falte queda «por recibir», no vuelve
+  al check-in. Un abono recibido sigue en caja aunque la reserva se cancele
+  después, hasta que se anule el abono. Lo del propietario no entra. Con `agrupar_por: medio_de_pago`, cada pago cuenta en
   su medio real y, si se guardó sin medio declarado, en el previsto de su
   reserva: corregir un medio lo mueve de grupo sin cambiar el total. En
   comisionadas, la comisión que se conserva de una cancelada o no presentada
@@ -481,6 +484,50 @@ Al contestar:
   PDF; adjúntalo luego con `annotate_document`. Léele al anfitrión el resumen
   de cada operación antes de pedir su sí. Conserva el `operacion_id` del lote:
   su recibo trae en `lote` lo que escribió cada operación.
+- **Payouts de canal: lo que la plataforma le transfiere al anfitrión.** Es la
+  dirección contraria a las comisiones: la OTA anuncia una transferencia que
+  cubre varias reservas y luego llega al banco en uno o varios abonos. Se
+  gestiona con las mismas herramientas (`preparar_gestion_de_comision_de_canal`
+  → resumen → sí explícito → `gestionar_comision_de_canal` con la firma), una
+  acción a la vez; un payout no entra en `reconcile_batch`.
+  - `announce_payout`: `platform_id`, `reference` del anuncio, `announced_on`,
+    `amount_centavos` en COP y `booking_ids`. Solo admite reservas de ese canal
+    con el medio «gestionado por plataforma», sin cobros manuales, no
+    archivadas, de propiedades con finanzas habilitadas, confirmadas, en curso,
+    completadas o canceladas con neto retenido; ni el canal Directo ni un
+    anfitrión externo ni la comisión pagadera. Cada reserva solo puede estar en
+    un payout activo. Si la OTA anunció en otra moneda, añade
+    `origin_currency` (USD, EUR… nunca COP) y `origin_amount_centavos` en
+    centésimas de esa moneda: es informativo y Booked deriva la tasa
+    implícita. No conviertas tú.
+  - `record_payout_credit`: `payout_id`, `credited_on` (la fecha real del
+    abono, no posterior a hoy), `amount_centavos` en COP y `reference`. Este es
+    el único paso que mueve caja. Si lo acreditado supera lo anunciado más
+    allá del redondeo, Booked lo rechaza hasta que el anfitrión lo acepte
+    expresamente con `accept_excess: true`; no lo marques por tu cuenta.
+  - `void_payout_credit` (`payout_id`, `credit_id`, `notes`) anula un abono y
+    `void_payout` (`payout_id`, `notes`) anula el anuncio; las notas son
+    obligatorias y un payout con abonos vivos no se anula: primero sus abonos.
+  - `review_payout_difference`: `payout_id`, `status`, `cause` y
+    `explanation`, como en `review_difference`; entre las causas están
+    `bank_fee`, `exchange_rate`, `retention` y `ota_adjustment`. Usa `unknown`
+    si el anfitrión no la confirmó.
+  - Lee con `comisiones_de_canal` `vista=payouts`: por payout trae `status`
+    (`pending_receipt` por recibir, `partial`, `credited`, `over_credited`
+    acreditado de más sin revisión, `voided`), lo anunciado, el neto esperado
+    al anunciar y el actual, lo acreditado, lo pendiente por recibir, las
+    diferencias con su clase y `needs_review`, las líneas por reserva y los
+    abonos. Solo lista payouts cuyas propiedades están todas en el token;
+    `fuera_de_alcance` cuenta los demás.
+  - El recibo de un payout (`operacion_id` + `platform_id`) exige que el token
+    cubra las propiedades que tenía al confirmarse y las actuales: si una
+    reserva cambió de propiedad, un «no encontrado» puede ser alcance, no una
+    operación sin confirmar.
+  - Permisos: la credencial necesita «Gestionar comisiones de canal»
+    (`finance:channel_commissions`), como el resto de esta gestión. Además,
+    el anfitrión necesita en Booked los permisos de causaciones de gastos:
+    registrar pago para anunciar y abonar, anular pago para anular y editar
+    para revisar. Si falta uno de estos, volver a autorizar no lo arregla.
 - **Una plantilla dice cada cuánto se repite, pero no se causa sola.**
   `gastos_recurrentes` trae por plantilla `cada_meses` desde `mes_ancla`
   (`AAAA-MM`; los dos en null: no se repite) y `dia_vencimiento`, el día del
