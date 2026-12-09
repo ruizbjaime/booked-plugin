@@ -572,7 +572,9 @@ Al contestar:
   huéspedes: no los busques por otra herramienta. Un módulo en `null` es que la
   propiedad no lo tiene activo, no que falte reportar; la TRA se debe desde la
   confirmación de llegada, y `en_revision` se verifica en el portal del MinCIT antes de
-  reenviar.
+  reenviar. `aceptado_sin_llegada_local` no es un huésped por llegar: ya hay
+  evidencia TRA y solo falta la marca local de llegada; no se reenvía. Cero
+  divergencias no prueba cumplimiento: lee `divergencias.verificacion`.
 - **`trabajadores` y la nómina por trabajador solo llegan con «Nómina por
   trabajador» (`payroll:read`).** `trabajadores` no trae documento, EPS,
   dirección ni teléfono; lo que cuesta la nómina es `gastos_de_nomina`. Su
@@ -1670,6 +1672,9 @@ antes de reintentar; un pago, además, se recupera con su `operacion_id`.
   envío automático TRA configurado y registros listos puede encolar su reporte.
   El resultado confirma la llegada local. Si se pierde la respuesta, vuelve a
   preparar la operación sin ejecutarla para comprobar qué llegadas quedan pendientes.
+  En una reserva individual con TRA por API, `enviar_tra` con
+  `confirmar_llegada: true` confirma la llegada y encola el envío en una sola
+  firma (sección «Gestionar TRA/SIRE»).
 - **Registrar un pago** (`preparar_pago_de_reserva` →
   `registrar_pago_de_reserva`): un pago que el anfitrión **ya recibió**, en una
   reserva de cualquier canal —también una convertida desde un bloqueo de
@@ -2399,7 +2404,10 @@ saber si hay una revisión pendiente.
 El detalle individual requiere los permisos de anfitrión `tra_guest_registration.view`
 y `sire_guest_registration.view`, además del alcance de la credencial.
 Un registro completo no equivale a un reporte recibido por una autoridad. Si
-un módulo está deshabilitado, no lo informes como pendiente.
+un módulo está deshabilitado, no lo informes como pendiente. Con la TRA hoy
+desactivada, el detalle conserva la cobertura de la evidencia ya reportada
+(`tra.cobertura_individual`) solo como lectura: no reabre obligaciones ni
+permite envíos.
 
 - **Plazos.** Consulta `vencimientos` y `divergencias` en el resumen y en
   `detalle` para una reserva. En el resumen, comprueba `total` y `truncado`
@@ -2413,7 +2421,10 @@ un módulo está deshabilitado, no lo informes como pendiente.
   Acota por propiedad si necesitas más precisión. Comunica también
   `divergencias.reservas_con_cobertura_insuficiente`: incluso con cero
   discrepancias detectadas puede haber estancias que requieren revisión
-  individual. Interpreta `fecha_limite` en
+  individual. Sus ids vienen en `reservas_con_cobertura_insuficiente_ids`,
+  lista parcial si `reservas_con_cobertura_insuficiente_ids_truncado` es
+  verdadero. Cada vencimiento trae `fechas_vencidas`, las fechas individuales
+  de menor a mayor; `fecha_limite` es la más antigua. Interpreta `fecha_limite` en
   `America/Bogota`. Para `preventivo_diario`, indica la fecha y el movimiento
   pendiente. Si la urgencia es `requiere_revision` y `fecha_limite` y
   `dias_vencido` son null, explica que no se pudo resolver la fecha de la
@@ -2431,6 +2442,46 @@ un módulo está deshabilitado, no lo informes como pendiente.
   esos límites no son fechas personales actuales inferidas.
   Si otra cabaña queda fuera del alcance de la credencial, conserva esa
   indicación y limita el detalle a la reserva visible.
+- **Qué se pudo verificar.** En el resumen, `divergencias.total: 0` nunca
+  prueba cumplimiento. Lee `divergencias.verificacion`: `completa` (se
+  verificaron todas las estancias reportadas), `parcial` o `sin_reportes`
+  (nada que comparar). Con `parcial`, `no_verificable_aqui` nombra lo que el
+  resumen no compara —fechas, valor y habitación de los intentos TRA, y el
+  contador de acompañantes con cobertura completa— y `como_verificar` remite
+  a `detalle_tra_sire` por reserva. `divergencias.cobertura_individual` trae
+  totales exactos de reservas y huéspedes cubiertos y las brechas por reserva
+  con sus `motivos`, sin identidades (`truncado` si hay más).
+- **Cobertura individual TRA.** En el detalle, `tra.cobertura_individual`
+  (`null` sin reporte TRA) dice si cada huésped activo tiene evidencia propia
+  vinculada al titular, a la reserva y al RNT: `estado` `completa`,
+  `incompleta` o `no_verificable`, conteos de huéspedes y `motivos`. Entre
+  ellos, `padre_distinto` y `padre_sin_ancla` (el acompañante no cuelga del
+  comprobante verificable del titular), `comprobante_remoto_repetido` (un
+  mismo comprobante del MinCIT en dos huéspedes), `historial_huerfano_en_revision`
+  (intentos de registros ya eliminados pendientes de revisión) y
+  `rnt_distinto`. La nota `comprobante_historico_sin_rnt` es informativa: el
+  comprobante es anterior al registro del RNT y se verificó por su vínculo con
+  el titular. Con evidencia ya aceptada, las divergencias de `motivo`
+  `companion_parent_link_review`, `companion_rnt_link_review` y
+  `duplicate_remote_receipt_review` piden revisión documental en el portal del
+  MinCIT o con su Centro de Gestión de Incidentes: nunca reenviar.
+- **Contador de acompañantes.** El envío del titular lleva los acompañantes
+  previstos y no consta que el MinCIT actualice ese número cuando se registran
+  después: no lo supongas. Si el titular declaró menos acompañantes de los que
+  hoy tienen evidencia propia y la cobertura está completa, el detalle lo
+  muestra en `tra.notas` con `diferencia_historica_contador_acompanantes`:
+  revisión documental, no una persona sin reportar ni motivo para reenviar. Si
+  declaró más, la divergencia se conserva en el detalle.
+- **Evidencia TRA sin llegada local.** `evidencia_llegada` con
+  `tra_aceptado_sin_marca_local` (y `estado_resumido` o `estado_tra`
+  `aceptado_sin_llegada_local`) es una estancia cuya evidencia TRA ya cubre a
+  los huéspedes pero sin la marca local de llegada: no es un huésped por
+  llegar ni hay nada que reenviar. `evidencia_llegada_canales` dice de dónde
+  sale: `api` (comprobante aceptado), `manual_portal` (declaración del
+  anfitrión en el portal, sin comprobante remoto verificable) o `excel` (archivo generado; su recepción
+  por el MinCIT no está verificada). La marca se regulariza desde el panel de
+  la reserva, con auditoría, solo cuando la evidencia lo admite; si no,
+  revisa las divergencias.
 - **Importe antes del envío.** Al preparar `enviar_tra`, lee al anfitrión
   `resultado.valor_a_reportar`, ya formateado en COP. El campo numérico
   `valor_a_reportar_centavos` expresa ese mismo importe en centavos.
@@ -2487,7 +2538,8 @@ un módulo está deshabilitado, no lo informes como pendiente.
   persona/movimiento, no la fecha general de la reserva. En una salida parcial
   selecciona únicamente los huéspedes que realmente salieron.
 - **TRA.** `enviar_tra` encola el envío al MinCIT cuando la API está
-  configurada, la llegada confirmada y los registros completos sin revisión.
+  configurada, la llegada confirmada (o se confirma en la misma firma, ver el
+  punto siguiente) y los registros completos sin revisión.
   Debe haber exactamente un titular y estar cubierto el aforo y el directorio.
   Consulta `detalle.llegada_confirmada` y `detalle.llegada_confirmada_el`.
   El resumen incluye `reservas[].llegada_confirmada`. Con TRA activa, la
@@ -2508,6 +2560,56 @@ un módulo está deshabilitado, no lo informes como pendiente.
   consultar el intento y prepara una nueva conciliación antes de confirmar.
   Ante un envío parcial, revisa los comprobantes de cada huésped y ten presente
   que la alerta crítica llega a administración. No supongas que falló ni repitas si se desconoce.
+  `conciliar_tra` rechaza el intento de un registro que ya no existe: ni
+  `conciliar_tra` ni el panel TRA pueden conciliarlo todavía, así que se
+  verifica en el portal del MinCIT, sin reintentar.
+  El bloqueo `principal_without_remote_id` es un titular que consta enviado
+  sin el identificador remoto que necesitan sus acompañantes: estos ya no se
+  pueden enviar por API. El anfitrión los registra en el portal del MinCIT con
+  el comprobante del titular, que no se reenvía. Booked todavía no puede dejar
+  constancia de ese registro manual en la estancia, así que el bloqueo sigue
+  abierto; no prepares `conciliar_tra` para esas fichas salvo que traigan
+  `declarable_portal_manual: true`.
+- **Confirmar la llegada y enviar la TRA juntos.** Si una reserva individual
+  aún no tiene la llegada confirmada, preparar `enviar_tra` lo rechaza y, si
+  se puede, ofrece `confirmar_llegada: true`. Úsalo solo cuando el anfitrión
+  diga que los huéspedes ya llegaron: Booked nunca infiere la llegada por el
+  calendario, por la petición de reportar ni por un intento fallido. El
+  parámetro forma parte de la decisión firmada y se repite al confirmar
+  (`false` equivale a omitirlo); con la llegada ya confirmada se ignora y el
+  resultado sigue siendo solo `reserva_id` y `encolado`.
+  `detalle.tra.listo_salvo_llegada: true` significa que solo falta la llegada,
+  no que ya se pueda confirmar. En
+  conjuntos se rechaza: confirma la llegada con el cambio de estado de la
+  cabaña o del conjunto y luego usa `enviar_tra`. Si la estancia ya tiene
+  evidencia TRA sin marca local, también se rechaza: no hay nada que enviar
+  (punto «Evidencia TRA sin llegada local»). La vista previa dice en `efecto`
+  qué se firma, `confirmar_llegada_y_encolar_envio_tra` o
+  `confirmar_llegada_sin_envio_tra`, y en `avisos` por qué: datos
+  pendientes, una TRA incierta o en curso (solo se registra la llegada, nunca
+  se reenvía), acompañantes con entrada posterior o SIRE pendiente. Si la
+  reserva cambió desde la preparación, no se escribe nada: prepara de nuevo.
+  En el resultado, `llegada_confirmada` dice que la llegada consta y
+  `llegada_registrada` si la marcó esta operación (false si ya estaba);
+  `estado` es `encolado` (en cola, recepción sin confirmar), `no_encolado`
+  (la cola lo rechazó: envíalo con `enviar_tra` sin `confirmar_llegada`),
+  `ya_aceptado` (ya constaba aceptada; no se reenvió), `exportado_excel` (ya
+  va en una plantilla Excel mensual, sin envío por API), `incierto` (hay un
+  envío con resultado incierto; no se reintentó), `bloqueado` (motivos en
+  `bloqueos_envio`), `en_curso` (ya había un envío en curso; no se creó
+  otro), `desactivado` (TRA desactivada en la propiedad), `modo_excel` (la
+  propiedad reporta por plantilla mensual), `sin_configurar` (falta la
+  configuración API; lo que falta, en `bloqueos_envio`) o `lista_sin_enviar`
+  (lista, pero se firmó sin envío). Repite `mensaje`: dice si conciliar con
+  `conciliar_tra` (intento de un registro vigente), verificar en el portal del
+  MinCIT (intento de un registro eliminado) o si el intento incierto quedó
+  superado y se puede preparar otro envío; si además hay otro historial TRA en
+  revisión, avisa que conciliar ese intento no basta para liberar el envío.
+  `sire_pendiente` (null si no queda nada) cuenta entradas, salidas, fichas
+  incompletas y en revisión manual; el SIRE nunca se declara automáticamente:
+  se genera con `exportar_sire` y se declara con `marcar_reporte_sire` tras la
+  carga real. Con envío automático activo, el barrido horario puede enviar sin
+  otra confirmación una TRA que quedó lista, como dicen el aviso o el mensaje.
 - **Identidad y reporte manual en MinCIT.** Pide la nacionalidad explícita
   y el tipo documental real. Un PEP y un PPT son documentos distintos. Para
   ciudades, recoge la ciudad concreta. Usa los motivos de exclusión que
@@ -2616,7 +2718,10 @@ La lectura usa «Cumplimiento TRA/SIRE» (`compliance:read`). Además, concede
 solo los permisos de escritura de la operación solicitada:
 
 - «Capturar datos regulatorios» (`compliance:capture`) para completar datos.
-- «Enviar TRA» (`tra:submit`) para enviar.
+- «Enviar TRA» (`tra:submit`) para enviar. Con `confirmar_llegada` añade
+  «Cambiar el estado de reservas» (`bookings:transition`) y el permiso del
+  anfitrión para confirmar llegadas; su permiso de envío TRA solo se exige si
+  se encola un envío.
 - «Conciliar TRA» (`tra:reconcile`) para resolver envíos ambiguos.
 - «Exportar SIRE» (`sire:export`) para exportar.
 - «Marcar reporte SIRE» (`sire:report`) para marcar la carga manual.

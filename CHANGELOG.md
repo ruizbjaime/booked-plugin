@@ -3,6 +3,15 @@
 Cada versión publicada actualiza los manifiestos de los tres paquetes y las
 entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 
+## 0.52.0 — 2026-12-09
+
+- `enviar_tra` acepta `confirmar_llegada: true` en una reserva individual sin llegada confirmada: la llegada y el envío TRA se firman juntos (`efecto` `confirmar_llegada_y_encolar_envio_tra` o `confirmar_llegada_sin_envio_tra`). Booked nunca infiere la llegada, rechaza los conjuntos y, con una TRA incierta o en curso, registra solo la llegada sin reenviar. El resultado trae `estado`, `llegada_confirmada`, `llegada_registrada`, `bloqueos_envio`, `mensaje` y `sire_pendiente`; el SIRE nunca se declara automáticamente.
+- Explica la evidencia TRA sin marca local de llegada (`evidencia_llegada: tra_aceptado_sin_marca_local`, `aceptado_sin_llegada_local`, `evidencia_llegada_canales`): no se reenvía y la llegada se regulariza desde el panel solo cuando la evidencia lo admite.
+- `cumplimiento_tra_sire`: cero divergencias no prueba cumplimiento; documenta `verificacion`, `no_verificable_aqui`, `como_verificar`, `reservas_con_cobertura_insuficiente_ids` (con `_truncado`), `cobertura_individual` y `fechas_vencidas`.
+- `detalle_tra_sire`: documenta `tra.cobertura_individual` con sus motivos, las incidencias de revisión documental (nunca un reenvío), la diferencia histórica del contador de acompañantes en `tra.notas` (no se supone que el MinCIT lo actualice) y la evidencia histórica en solo lectura con la TRA desactivada.
+- Documenta el bloqueo `principal_without_remote_id` (los acompañantes se registran en el portal del MinCIT y Booked aún no deja constancia de ese registro) y el rechazo de `conciliar_tra` ante un intento de un registro que ya no existe, que se verifica en el portal del MinCIT.
+- Requiere los PRs de Booked de cumplimiento TRA/SIRE #1063, #1064 y #1062 desplegados; no añade herramientas ni permisos de la credencial (`confirmar_llegada` usa «Cambiar el estado de reservas», ya existente).
+
 ## 0.51.0 — 2026-12-08
 
 - Documenta los payouts de canal, lo que la plataforma le transfiere al anfitrión. Se anuncia el payout con sus reservas (`announce_payout`), se registran sus abonos bancarios en COP (`record_payout_credit`, con `accept_excess` solo si el anfitrión acepta un excedente), se anulan abonos o anuncios con notas (`void_payout_credit`, `void_payout`) y se revisa su diferencia (`review_payout_difference`).
