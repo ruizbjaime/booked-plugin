@@ -10,7 +10,7 @@ entradas del marketplace de Claude, y lleva un tag `vX.Y.Z`.
 - `cumplimiento_tra_sire`: cero divergencias no prueba cumplimiento; documenta `verificacion`, `no_verificable_aqui`, `como_verificar`, `reservas_con_cobertura_insuficiente_ids` (con `_truncado`), `cobertura_individual` y `fechas_vencidas`.
 - `detalle_tra_sire`: documenta `tra.cobertura_individual` con sus motivos, las incidencias de revisión documental (nunca un reenvío), la diferencia histórica del contador de acompañantes en `tra.notas` (no se supone que el MinCIT lo actualice) y la evidencia histórica en solo lectura con la TRA desactivada.
 - Documenta el bloqueo `principal_without_remote_id` (los acompañantes se registran en el portal del MinCIT y Booked aún no deja constancia de ese registro) y el rechazo de `conciliar_tra` ante un intento de un registro que ya no existe.
-- Requiere los PRs de Booked de cumplimiento TRA/SIRE (A, B y C) desplegados; no añade herramientas ni permisos de la credencial (`confirmar_llegada` usa «Cambiar el estado de reservas», ya existente).
+- Requiere los PRs de Booked de cumplimiento TRA/SIRE #1063, #1064 y #1062 desplegados; no añade herramientas ni permisos de la credencial (`confirmar_llegada` usa «Cambiar el estado de reservas», ya existente).
 
 ## 0.51.0 — 2026-12-08
 
