@@ -2496,8 +2496,9 @@ permite envíos.
   consultar el intento y prepara una nueva conciliación antes de confirmar.
   Ante un envío parcial, revisa los comprobantes de cada huésped y ten presente
   que la alerta crítica llega a administración. No supongas que falló ni repitas si se desconoce.
-  `conciliar_tra` rechaza el intento de un registro que ya no existe: no puede
-  conciliarlo, así que remite al panel TRA sin reintentar.
+  `conciliar_tra` rechaza el intento de un registro que ya no existe: ni
+  `conciliar_tra` ni el panel TRA pueden conciliarlo todavía, así que se
+  verifica en el portal del MinCIT, sin reintentar.
   El bloqueo `principal_without_remote_id` es un titular que consta enviado
   sin el identificador remoto que necesitan sus acompañantes: estos ya no se
   pueden enviar por API. El anfitrión los registra en el portal del MinCIT con
@@ -2536,7 +2537,10 @@ permite envíos.
   propiedad reporta por plantilla mensual), `sin_configurar` (falta la
   configuración API; lo que falta, en `bloqueos_envio`) o `lista_sin_enviar`
   (lista, pero se firmó sin envío). Repite `mensaje`: dice si conciliar con
-  `conciliar_tra` o revisar en el panel TRA y si se puede preparar otro envío.
+  `conciliar_tra` (intento de un registro vigente), verificar en el portal del
+  MinCIT (intento de un registro eliminado) o si el intento incierto quedó
+  superado y se puede preparar otro envío; si además hay otro historial TRA en
+  revisión, avisa que conciliar ese intento no basta para liberar el envío.
   `sire_pendiente` (null si no queda nada) cuenta entradas, salidas, fichas
   incompletas y en revisión manual; el SIRE nunca se declara automáticamente:
   se genera con `exportar_sire` y se declara con `marcar_reporte_sire` tras la
